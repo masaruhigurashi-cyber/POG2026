@@ -61,6 +61,13 @@ button:disabled{opacity:.45;cursor:default}
 .title-card .who{font-weight:700}
 details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .rules{font-size:14px;color:var(--sub)}.rules li{margin:4px 0}
+.nb{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:2px 14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.nb .when{font-family:"Barlow Condensed","Noto Sans JP";font-size:18px;font-weight:700;white-space:nowrap}
+.nb .when.rest{color:var(--sub);font-size:14px;font-weight:500}
+.nb b{font-size:16px}.nb .own{color:var(--sub);font-size:13px;margin-left:6px}
+.nb .plan{grid-column:2}.nb ul{grid-column:2;margin:2px 0 0;padding:0;list-style:none;font-size:13px}
+.nb li{margin:2px 0}.nb a{color:inherit}.nb .tagx{font-size:12px;padding:1px 7px;border-radius:99px;margin-right:6px;background:#1d6b4d;color:#fff}.nb .tagx.hurt{background:var(--red)}.nb .tagx.rest{background:#777}
+@media(max-width:600px){.nb{grid-template-columns:1fr}.nb .plan,.nb ul{grid-column:1}}
 @media(max-width:600px){.board td.tot{font-size:26px}.board td.n{font-size:18px}.board .hide{display:none}table.t{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.board tbody tr{animation:up .5s both}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
 </style></head><body>
@@ -72,6 +79,10 @@ details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}summar
 <main>
 <section class="band"><div class="wrap grid">
 <div class="card"><h2 id="wkH">今週のボーナス</h2><div id="week"></div></div>
+</div></section>
+<section class="band" style="padding-top:0" id="jisou"><div class="wrap card">
+<h2>次走報</h2><p class="status" id="nbSub" style="margin:0 0 10px">netkeibaの次走・近況情報とニュースから、指名馬の分だけをまとめています。</p>
+<div id="nbList"></div><details id="nbNone"><summary>情報なし</summary><p class="status" id="nbNoneList"></p></details>
 </div></section>
 <section class="band" style="padding-top:0"><div class="wrap">
 <h2>タイトル争い</h2><div class="grid" id="titles"></div>
@@ -89,6 +100,7 @@ details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}summar
 <li>直接対決の順位は、そのレース当日の開始時点（前日までの合計pt）で判定します（サイトの補正と同じ基準）。</li>
 <li>オッズボーナス：2027年1月以降の勝利で単勝オッズ×100pt（上限3,000）。</li>
 <li>MVP・新人王の馬ごとのptには、本賞金・QS・オッズボーナス・馬名付きの調整を数えます。直接対決はオーナーへのボーナスなので数えません。</li>
+<li>次走報はnetkeibaの「次走・近況情報」（利用者の投稿・netkeiba独自の想定を含む）とnetkeibaニュースの見出しです。公式発表と違う場合があります。</li>
 <li>6月〜11月23日の戦績はnetkeibaから取り込みました。賞金に付加賞が含まれるため、サイトの数字と数十pt違う馬があります。</li>
 </ul></details>
 <p class="status" id="save"></p>
@@ -186,6 +198,30 @@ function render(){
   $("starts").innerHTML=`<table class="t"><thead><tr><th>日付</th><th>馬</th><th>レース</th><th class="r">着</th><th class="r">賞金</th><th>単勝</th><th></th></tr></thead><tbody>${list.map(({s,i})=>`<tr><td>${esc(s.d)}</td><td>${esc(s.n)}</td><td>${esc(s.v||"")}${s.R?esc(s.R)+"R":""} ${esc(s.race)}</td><td class="r">${esc(s.fin)}</td><td class="r">${fmt(+s.prize||0)}</td><td><input data-odds="${i}" value="${esc(s.odds||"")}" size="4" ${canWrite?"":"disabled"}></td><td><button class="x" data-del="${i}" ${canWrite?"":"disabled"}>削除</button></td></tr>`).join("")}</tbody></table>`;
   $("adj").innerHTML=(st.adj||[]).map((a,i)=>`<div class="row"><span>${esc(a.o)} ${a.pts>0?"+":""}${fmt(+a.pts)}　${esc(a.horse||"")} ${esc(a.note||"")}</span><button class="x" data-adel="${i}" ${canWrite?"":"disabled"}>削除</button></div>`).join("");
   for(const id of ["parse","addS","addA","ren"])$(id).disabled=!canWrite;
+  renderNews();
+}
+let nb=null;
+function renderNews(){
+  if(!st||!nb||!nb.items){return}
+  const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10).replace(/-/g,"/");
+  const pad=d=>d.replace(/(\d{4})\/(\d{1,2})\/(\d{1,2})/,(m,y,mo,da)=>`${y}/${mo.padStart(2,"0")}/${da.padStart(2,"0")}`);
+  const lastRun={};st.starts.forEach(s=>{if(!lastRun[s.n]||s.d>lastRun[s.n])lastRun[s.n]=s.d});
+  const rows=[],none=[];
+  for(const h of st.horses){const it=nb.items[h.n]||{};let plan=null,when="",kind="";
+    if(it.next&&it.next.a){const m=it.next.a.match(/^(\d{4}\/\d{1,2}\/\d{1,2})\S*\s*(.*)$/);if(m&&!/確定/.test(it.next.a)){const d=pad(m[1]);if(d>=today){when=d;plan=m[2].replace(/上記レースに出走想定されております。/,"（出走想定）").trim()}}}
+    const fresh=x=>x&&x.a&&(!x.at||!lastRun[h.n]||x.at>=lastRun[h.n]);
+    const stt=fresh(it.state)?it.state.a.replace(/^放牧 /,""):"";
+    const news=(it.news||[]).filter(x=>!lastRun[h.n]||x.d>=lastRun[h.n]||/骨折|復帰|休養|動向|次走|へ/.test(x.t));
+    const hurt=news.some(x=>/骨折|故障|離脱|脚元/.test(x.t));
+    if(!plan&&!stt&&!news.length){none.push(h);continue}
+    if(!plan){kind=hurt?"故障":stt?(/帰厩|入厩/.test(stt)?"帰厩":"休養"):"近況"}
+    rows.push({h,when,plan,stt,news,kind,hurt});
+  }
+  rows.sort((a,b)=>(a.when?0:1)-(b.when?0:1)||a.when.localeCompare(b.when)||(a.hurt?1:0)-(b.hurt?1:0)||st.owners.indexOf(a.h.o)-st.owners.indexOf(b.h.o));
+  $("nbSub").textContent=`netkeibaの次走・近況情報とニュースから、指名馬の分だけをまとめています（${nb.updated}時点）。`;
+  $("nbList").innerHTML=rows.map(r=>`<div class="nb"><div class="when${r.when?"":" rest"}">${r.when?esc(r.when.slice(5)):`<span class="tagx ${r.hurt?"hurt":"rest"}">${esc(r.kind)}</span>`}</div><div><b>${esc(r.h.n)}</b><span class="own">${esc(r.h.o)}</span></div>
+<div class="plan">${r.plan?esc(r.plan):""}${r.plan&&r.stt?"　":""}${r.stt?`<span class="status">${esc(r.stt)}</span>`:""}</div>${r.news.length?`<ul>${r.news.map(x=>`<li>${esc(x.d.slice(5))} ${/^https:\/\//.test(x.u)?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`:esc(x.t)}</li>`).join("")}</ul>`:""}</div>`).join("");
+  $("nbNoneList").textContent=none.map(h=>`${h.n}（${h.o}）`).join("、");$("nbNone").querySelector("summary").textContent=`情報なし（${none.length}頭）`;
 }
 let saving=Promise.resolve();
 function save(msg){st.updated=new Date().toISOString();render();if(!docRef)return;
@@ -213,5 +249,6 @@ $("adj").addEventListener("click",e=>{const i=e.target.dataset.adel;if(i==null)r
 $("ren").onclick=()=>{const old=$("rh").value,nw=$("rn").value.trim();if(!nw||st.horses.some(h=>h.n===nw))return;
   st.horses.find(h=>h.n===old).n=nw;st.starts.forEach(s=>{if(s.n===old)s.n=nw});(st.adj||[]).forEach(a=>{if(a.horse===old)a.horse=nw});$("rn").value="";save(`${old}→${nw}`)};
 fetch("data.json?t="+Date.now()).then(r=>r.json()).then(v=>{st=v;render();$("save").textContent="毎週日曜17時ごろ自動更新";}).catch(()=>{$("sub").textContent="データを読み込めませんでした。";});
+fetch("news.json?t="+Date.now()).then(r=>r.json()).then(v=>{nb=v;renderNews()}).catch(()=>{});
 }
 </script></body></html>
