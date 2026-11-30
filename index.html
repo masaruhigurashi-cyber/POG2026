@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POG特別ルール集計</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 草野球のスコアボード係。数字ははっきり、遊び心は少しだけ
+   IDEA: 球場の手書きスコアボード。順位表がそのまま主役
+   PICTURE: 深緑のボードに白い数字、今週の加算は赤いチョーク
+   COLOUR/TYPE: 芝の深緑・チョーク白・縫い目の赤 / Barlow Condensed + Noto Sans JP
+   LAYOUT: ボード→今週の加算→更新→QS→ログ→タイトル→データ編集 */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ea,#101612);--ink:light-dark(#18201b,#e9ece6);--sub:light-dark(#5b665e,#a3ada5);--board:#123d2d;--board2:#0c2e21;--chalk:#f4f1e6;--red:#c8102e;--line:light-dark(#d9d5ca,#2a332d);--card:light-dark(#fff,#171f1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.num,.board td.n,.big{font-family:"Barlow Condensed","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.08;margin:0 0 6px;text-wrap:balance}
+h2{font-size:22px;margin:0 0 12px;line-height:1.3}
+.lead{color:var(--sub);margin:0 0 20px;font-size:15px}
+.hero{background:var(--board);color:var(--chalk);padding-bottom:28px}
+.hero .lead{color:#b9cbbf}
+.board{width:100%;border-collapse:collapse;background:var(--board2);border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 3px #0a2419,0 6px 0 #082016}
+.board th{font-size:13px;font-weight:500;color:#9fb9a9;text-align:right;padding:10px 12px;border-bottom:2px solid #1f5a43}
+.board th:nth-child(-n+2){text-align:left}
+.board td{padding:10px 12px;border-bottom:1px solid #1a4a37;text-align:right;white-space:nowrap}
+.board td.n{font-size:24px;font-weight:600}
+.board td.tot{font-size:34px;font-weight:700;color:#fff}
+.board td.own{text-align:left;font-weight:700;font-size:18px}
+.board td.rk{text-align:left;font-family:"Barlow Condensed";font-size:30px;color:#9fb9a9;width:3em}
+.board tr:first-child td.rk{color:#fff}
+.board .wk{color:#ff6b7f;font-size:16px;font-weight:700}
+.board .zero{color:#4f7d68}
+.prize{font-size:13px;color:#9fb9a9}
+.scroll{overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.ev{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.ev:last-child{border-bottom:0}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--red);color:#fff;white-space:nowrap}
+.tag.qs{background:#1d6b4d}.tag.odds{background:#7a4d00}.tag.warn{background:#777}
+.ev .pts{font-family:"Barlow Condensed";font-size:22px;font-weight:700;white-space:nowrap}
+.ev small{grid-column:2/4;color:var(--sub);font-size:13px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th{text-align:left;font-weight:500;color:var(--sub);border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
+.t td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+.t td.r,.t th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+textarea,input,select{font:16px "Noto Sans JP",sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px}
+textarea{width:100%;min-height:180px}
+button{font:700 15px "Noto Sans JP",sans-serif;min-height:44px;padding:0 18px;border-radius:6px;border:0;background:var(--board);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.x{min-height:32px;padding:0 10px;font-size:13px;background:transparent;color:var(--red);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.status{font-size:14px;color:var(--sub)}
+.bad{color:var(--red);font-weight:700}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.pill.on{background:#1d6b4d;color:#fff;border-color:#1d6b4d}.pill.go{border-color:var(--red);color:var(--red);font-weight:700}
+.title-card .big{font-size:40px;font-weight:700;line-height:1}
+.title-card .who{font-weight:700}
+details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.rules{font-size:14px;color:var(--sub)}.rules li{margin:4px 0}
+@media(max-width:600px){.board td.tot{font-size:26px}.board td.n{font-size:18px}.board .hide{display:none}table.t{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.board tbody tr{animation:up .5s both}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
+</style></head><body>
+<header class="band hero"><div class="wrap">
+<h1 id="hl">POG特別ルール集計</h1>
+<p class="lead" id="sub">読み込み中…</p>
+<div class="scroll"><table class="board"><thead><tr><th>順位</th><th>オーナー</th><th>合計</th><th class="hide">本賞金</th><th>QS</th><th>直接対決</th><th class="hide">オッズ</th><th class="hide">調整</th><th>今週</th></tr></thead><tbody id="board"></tbody></table></div>
+</div></header>
+<main>
+<section class="band"><div class="wrap grid">
+<div class="card"><h2 id="wkH">今週のボーナス</h2><div id="week"></div></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>タイトル争い</h2><div class="grid" id="titles"></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap grid">
+<div class="card"><h2>QSリーチ</h2><p class="status" style="margin:0 0 8px">デビューから5着以内が続いている馬。次走も5着以内なら+500。</p><div id="qs"></div></div>
+<div class="card"><h2>ボーナス履歴</h2><div id="log" style="max-height:520px;overflow:auto"></div></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap card">
+<h2>ルール</h2>
+<div hidden><select id="fh"></select><select id="rh"></select><select id="sf"></select><select id="ao"></select><div id="starts"></div><div id="adj"></div><button id="parse"></button><button id="addS"></button><button id="addA"></button><button id="ren"></button><textarea id="paste"></textarea><span id="pmsg"></span><div id="preview"></div><input id="fd"><input id="fv"><input id="fR"><input id="frace"><input id="ffin"><input id="fp"><input id="fo"><input id="ap"><input id="ah"><input id="an"><input id="rn"></div><details open><summary>ルールと計算の約束ごと</summary><ul class="rules">
+<li>ポイントは本賞金1万円＝1pt。サイトの本賞金に、下の特別ボーナスを足しています。</li>
+<li>QS：デビューから3戦続けて5着以内で+500（1頭1回）。取消・除外は出走に数えません。</li>
+<li>直接対決：レース開始時点の合計ptが下の人の馬が、上の人の馬に先着したら+500。何人に先着しても1レース500まで。合計が同点のときは付きません。</li>
+<li>同じ日のレースはR番号順に処理し、前のレースの結果まで反映した順位を使います。</li>
+<li>オッズボーナス：2027年1月以降の勝利で単勝オッズ×100pt（上限3,000）。</li>
+<li>MVP・新人王の馬ごとのptには、本賞金・QS・オッズボーナス・馬名付きの調整を数えます。直接対決はオーナーへのボーナスなので数えません。</li>
+<li>6月〜11月23日の戦績はnetkeibaから取り込みました。賞金に付加賞が含まれるため、サイトの数字と数十pt違う馬があります。</li>
+</ul></details>
+<p class="status" id="save"></p>
+</div></section>
+</main>
+<script>
+// POG special-rule engine (shared by the page and the node test)
+const VENUES=["札幌","函館","福島","新潟","東京","中山","中京","京都","阪神","小倉"];
+const NOT_RUN=/^(取|除|取消|除外)$/;
+function finNum(f){f=String(f||"").replace("着","");return /^\d+$/.test(f)?+f:99}
+function ran(s){return !NOT_RUN.test(String(s.fin||"").replace("着",""))}
+function raceKey(s){return s.v?`${s.d}|${s.v}|${+s.R||0}`:`${s.d}|${s.race}`}
+function sortStarts(a){return a.slice().sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:((+x.R||0)-(+y.R||0))||(VENUES.indexOf(x.v)-VENUES.indexOf(y.v)))}
+function compute(st){
+  const owners=st.owners, tot={}, prize={}, bon={}, wins={}, horse={}, log=[];
+  owners.forEach(o=>{tot[o]=0;prize[o]=0;bon[o]={qs:0,dm:0,odds:0,adj:0};wins[o]=0});
+  st.horses.forEach(h=>horse[h.n]={...h,pts:0,prize:0,wins:0,runs:[],qs:null,missingOdds:0});
+  const groups=[];const idx={};
+  for(const s of sortStarts(st.starts)){const k=raceKey(s);if(!(k in idx)){idx[k]=groups.length;groups.push({k,d:s.d,v:s.v,R:s.R,race:s.race,rows:[]})}groups[idx[k]].rows.push(s)}
+  for(const g of groups){
+    const rs=g.rows.filter(ran).filter(s=>s.o in tot);
+    const before={...tot};const add=[];
+    const os=[...new Set(rs.map(s=>s.o))];
+    if(os.length>1){
+      for(const a of os){
+        const beaten=os.filter(b=>b!==a&&before[a]<before[b]&&rs.some(x=>x.o===a&&rs.some(y=>y.o===b&&finNum(x.fin)<finNum(y.fin))));
+        if(beaten.length){const best=rs.filter(x=>x.o===a).sort((x,y)=>finNum(x.fin)-finNum(y.fin))[0];add.push({type:"dm",o:a,pts:500,horse:best.n,note:beaten.join("・")+"に先着",d:g.d,race:g.race,v:g.v,R:g.R,ranks:os.map(o=>[o,Math.round(before[o])])})}
+      }
+    }
+    for(const s of rs){
+      const p=+s.prize||0; prize[s.o]+=p; tot[s.o]+=p;
+      const h=horse[s.n]||(horse[s.n]={o:s.o,n:s.n,rd:0,pts:0,prize:0,wins:0,runs:[],qs:null,missingOdds:0});
+      h.prize+=p;h.pts+=p;h.runs.push(finNum(s.fin));
+      if(finNum(s.fin)===1){h.wins++;wins[s.o]++;
+        if(s.d>="2027/01/01"){const od=parseFloat(s.odds);if(od>0){const b=Math.min(Math.round(od*100),3000);add.push({type:"odds",o:s.o,pts:b,horse:s.n,note:`単勝${od}倍`,d:g.d,race:g.race,v:g.v,R:g.R})}else{h.missingOdds++;add.push({type:"oddsMissing",o:s.o,pts:0,horse:s.n,note:"単勝オッズ未入力",d:g.d,race:g.race,v:g.v,R:g.R})}}}
+      if(h.runs.length===3&&h.runs.every(f=>f<=5)){h.qs=g.d;add.push({type:"qs",o:s.o,pts:500,horse:s.n,note:"デビューから3戦連続5着以内",d:g.d,race:g.race,v:g.v,R:g.R})}
+    }
+    for(const b of add){if(!b.pts)continue;tot[b.o]+=b.pts;bon[b.o][b.type]+=b.pts;if(b.type!=="dm"&&horse[b.horse])horse[b.horse].pts+=b.pts}
+    log.push(...add);
+  }
+  for(const a of st.adj||[]){if(!(a.o in tot))continue;tot[a.o]+=+a.pts||0;bon[a.o].adj+=+a.pts||0;if(a.horse&&horse[a.horse])horse[a.horse].pts+=+a.pts||0}
+  const last=st.starts.reduce((m,s)=>s.d>m?s.d:m,"");
+  const wk=last?new Date(new Date(last.replace(/\//g,"-")).getTime()-6*864e5).toISOString().slice(0,10).replace(/-/g,"/"):"";
+  const weekDelta={};owners.forEach(o=>weekDelta[o]=0);
+  st.starts.filter(s=>s.d>=wk&&ran(s)).forEach(s=>{if(s.o in weekDelta)weekDelta[s.o]+=+s.prize||0});
+  log.filter(b=>b.d>=wk).forEach(b=>weekDelta[b.o]+=b.pts);
+  for(const h of Object.values(horse)){const r=h.runs;h.qsState=h.qs?"達成":r.length===0?"未出走":r.slice(0,3).some(f=>f>5)?"失効":`${r.length}戦連続中`}
+  return {tot,prize,bon,wins,horse,log,last,wk,weekDelta};
+}
+function parseLatest(text){
+  const out=[];let d="",v="",R="",race="",cur=null;
+  for(let line of text.split(/\r?\n/)){line=line.trim();if(!line)continue;
+    let m;
+    if(m=line.match(/^■?\s*(\d{4})\/(\d{1,2})\/(\d{1,2})/)){d=`${m[1]}/${m[2].padStart(2,"0")}/${m[3].padStart(2,"0")}`;continue}
+    if(line.startsWith("●")){const t=line.slice(1).trim();m=t.match(/^(\S+?)(\d{1,2})R\s*(.*)$/);if(m){v=VENUES.includes(m[1])?m[1]:m[1];R=String(+m[2]);race=m[3].replace(/\s+(芝|ダ|障)\S*$/,"")}else{v="";R="";race=t}continue}
+    if(m=line.match(/^(.+?)\s*[（(]([^()（）]+)[)）]\s*$/)){cur={n:m[1].trim(),o:m[2].trim(),d,v,R,race,fin:"",prize:0,odds:""};out.push(cur);continue}
+    if(cur&&(m=line.match(/\[([^\]]+)\]\s*\[(-?[\d,]+)p\]/))){cur.fin=m[1].replace("着","");cur.prize=+m[2].replace(/,/g,"");cur=null}
+  }
+  return out.filter(s=>s.d&&s.fin!=="");
+}
+if(typeof module!=="undefined")module.exports={compute,parseLatest,sortStarts,raceKey,finNum};
+</script><script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>(Math.round(n*10)/10).toLocaleString("ja-JP");
+let st=null,db=null,docRef=null,canWrite=false,pending=[];
+const TYPE={qs:["QS","qs"],dm:["直接対決",""],odds:["オッズ","odds"],oddsMissing:["オッズ未入力","warn"]};
+function render(){
+  if(!st){return}
+  const r=compute(st);
+  const order=st.owners.slice().sort((a,b)=>r.tot[b]-r.tot[a]);
+  $("sub").textContent=`${r.last}までの結果を反映（6人×12頭）。合計＝本賞金＋特別ボーナス。`;
+  $("board").innerHTML=order.map((o,i)=>{const b=r.bon[o],c=v=>`<td class="n${v?"":" zero"}">${fmt(v)}</td>`;
+    return `<tr style="animation-delay:${i*60}ms"><td class="rk">${i+1}</td><td class="own">${esc(o)}</td><td class="n tot">${fmt(r.tot[o])}</td><td class="n hide prize">${fmt(r.prize[o])}</td>${c(b.qs)}${c(b.dm)}<td class="n hide${b.odds?"":" zero"}">${fmt(b.odds)}</td><td class="n hide${b.adj?"":" zero"}">${fmt(b.adj)}</td><td class="n wk">${r.weekDelta[o]?"+"+fmt(r.weekDelta[o]):"—"}</td></tr>`}).join("");
+  const ev=b=>{const[t,c]=TYPE[b.type];return `<div class="ev"><span class="tag ${c}">${t}</span><b>${esc(b.o)}・${esc(b.horse)}</b><span class="pts">${b.pts?"+"+b.pts:""}</span><small>${esc(b.d)} ${esc(b.v||"")}${b.R?esc(b.R)+"R":""} ${esc(b.race)}／${esc(b.note)}${b.ranks?"（開始時点："+b.ranks.map(x=>esc(x[0])+" "+fmt(x[1])).join("、")+"）":""}</small></div>`};
+  const wk=r.log.filter(b=>b.d>=r.wk);
+  $("wkH").textContent=`今週のボーナス（${r.wk.slice(5)}〜${r.last.slice(5)}）`;
+  $("week").innerHTML=wk.length?wk.map(ev).join("")+`<p class="status">サイトに入力するボーナス：${order.map(o=>{const s=wk.filter(b=>b.o===o).reduce((a,b)=>a+b.pts,0);return s?esc(o)+" +"+s:""}).filter(Boolean).join("、")}</p>`:`<p class="status">今週はボーナスなし。</p>`;
+  $("log").innerHTML=r.log.slice().reverse().map(ev).join("")||`<p class="status">まだありません。</p>`;
+  const hs=Object.values(r.horse);
+  const reach=hs.filter(h=>/連続中/.test(h.qsState)).sort((a,b)=>b.runs.length-a.runs.length);
+  $("qs").innerHTML=`<table class="t"><thead><tr><th>馬</th><th>オーナー</th><th>着順</th><th>状態</th></tr></thead><tbody>${reach.map(h=>`<tr><td>${esc(h.n)}</td><td>${esc(h.o)}</td><td>${h.runs.map(f=>f===99?"中":f).join("-")}</td><td><span class="pill${h.runs.length===2?" go":""}">${h.runs.length===2?"次走で達成":h.qsState}</span></td></tr>`).join("")}</tbody></table><p class="status">達成済み：${hs.filter(h=>h.qs).map(h=>esc(h.n)).join("、")||"なし"}</p>`;
+  const top=(arr,f)=>arr.slice().sort((a,b)=>f(b)-f(a)).slice(0,3);
+  const card=(t,prize,list,val,who,unit="")=>`<div class="card title-card"><h2>${t}<span class="status"> ${prize}</span></h2>${list.map((x,i)=>`<p style="margin:${i?6:0}px 0"><span class="${i?"num":"big"}">${fmt(val(x))}${unit}</span> <span class="who">${esc(who(x))}</span></p>`).join("")}</div>`;
+  const wins=st.owners.map(o=>({o,w:r.wins[o]}));
+  $("titles").innerHTML=card("MVP","最もptを稼いだ馬",top(hs,h=>h.pts),h=>h.pts,h=>`${h.n}（${h.o}）`)+card("サイ・ヤング賞","チーム勝利数",top(wins,x=>x.w),x=>x.w,x=>x.o,"勝")+card("新人王","7巡目以降の馬",top(hs.filter(h=>h.rd>=7),h=>h.pts),h=>h.pts,h=>`${h.n}（${h.o}・${h.rd}巡目）`)+card("ワールドチャンピオン","合計1位",[order[0]],o=>r.tot[o],o=>o);
+  const opts=st.horses.slice().sort((a,b)=>a.o===b.o?a.rd-b.rd:st.owners.indexOf(a.o)-st.owners.indexOf(b.o)).map(h=>`<option value="${esc(h.n)}">${esc(h.o)}：${esc(h.n)}</option>`).join("");
+  for(const id of ["fh","rh"]){const v=$(id).value;$(id).innerHTML=opts;if(v)$(id).value=v}
+  const sv=$("sf").value;$("sf").innerHTML=`<option value="">全頭（新しい順）</option>`+opts;$("sf").value=sv;
+  const ov=$("ao").value;$("ao").innerHTML=st.owners.map(o=>`<option>${esc(o)}</option>`).join("");if(ov)$("ao").value=ov;
+  const list=st.starts.map((s,i)=>({s,i})).filter(x=>!$("sf").value||x.s.n===$("sf").value).sort((a,b)=>a.s.d<b.s.d?1:a.s.d>b.s.d?-1:(+b.s.R||0)-(+a.s.R||0)).slice(0,$("sf").value?99:40);
+  $("starts").innerHTML=`<table class="t"><thead><tr><th>日付</th><th>馬</th><th>レース</th><th class="r">着</th><th class="r">賞金</th><th>単勝</th><th></th></tr></thead><tbody>${list.map(({s,i})=>`<tr><td>${esc(s.d)}</td><td>${esc(s.n)}</td><td>${esc(s.v||"")}${s.R?esc(s.R)+"R":""} ${esc(s.race)}</td><td class="r">${esc(s.fin)}</td><td class="r">${fmt(+s.prize||0)}</td><td><input data-odds="${i}" value="${esc(s.odds||"")}" size="4" ${canWrite?"":"disabled"}></td><td><button class="x" data-del="${i}" ${canWrite?"":"disabled"}>削除</button></td></tr>`).join("")}</tbody></table>`;
+  $("adj").innerHTML=(st.adj||[]).map((a,i)=>`<div class="row"><span>${esc(a.o)} ${a.pts>0?"+":""}${fmt(+a.pts)}　${esc(a.horse||"")} ${esc(a.note||"")}</span><button class="x" data-adel="${i}" ${canWrite?"":"disabled"}>削除</button></div>`).join("");
+  for(const id of ["parse","addS","addA","ren"])$(id).disabled=!canWrite;
+}
+let saving=Promise.resolve();
+function save(msg){st.updated=new Date().toISOString();render();if(!docRef)return;
+  const body=JSON.parse(JSON.stringify(st));
+  saving=saving.then(()=>docRef.set(body)).then(()=>{$("save").textContent=msg+"（保存しました）"},e=>{if(e.code==="invalid_argument"){canWrite=false;render()}$("save").innerHTML=`<span class="bad">保存できませんでした：${esc(e.message||e.code)}</span>`})}
+const same=(a,b)=>a.n===b.n&&a.d===b.d&&(a.v||"")===(b.v||"")&&String(+a.R||0)===String(+b.R||0)&&(a.v||a.race===b.race);
+$("parse").onclick=()=>{
+  const rows=parseLatest($("paste").value);const names=new Set(st.horses.map(h=>h.n));
+  pending=rows.map(r=>({...r,known:names.has(r.n),dup:st.starts.some(s=>same(s,r))}));
+  const ok=pending.filter(r=>r.known&&!r.dup);
+  $("pmsg").textContent=rows.length?`${rows.length}件読み取り（新規${ok.length}件）`:"読み取れませんでした。ページ全体をコピーしたか確認してください。";
+  $("preview").innerHTML=rows.length?`<div class="scroll"><table class="t"><thead><tr><th>日付</th><th>レース</th><th>馬</th><th class="r">着</th><th class="r">賞金</th><th></th></tr></thead><tbody>${pending.map(r=>`<tr><td>${esc(r.d)}</td><td>${esc(r.v)}${r.R?esc(r.R)+"R":""} ${esc(r.race)}</td><td>${esc(r.n)}</td><td class="r">${esc(r.fin)}</td><td class="r">${fmt(r.prize)}</td><td>${r.dup?'<span class="pill">反映済み</span>':r.known?'<span class="pill on">新規</span>':'<span class="pill go">指名馬にない</span>'}</td></tr>`).join("")}</tbody></table></div><div class="row"><button id="commit" ${ok.length?"":"disabled"}>${ok.length}件を反映する</button></div>`:"";
+  const c=$("commit");if(c)c.onclick=()=>{const add=pending.filter(r=>r.known&&!r.dup).map(({known,dup,...s})=>({...s,o:st.horses.find(h=>h.n===s.n).o}));st.starts.push(...add);pending=[];$("preview").innerHTML="";$("paste").value="";$("pmsg").textContent="";save(`${add.length}件を反映`)};
+};
+$("addS").onclick=()=>{const n=$("fh").value,h=st.horses.find(x=>x.n===n),d=$("fd").value.trim().replace(/-/g,"/");
+  if(!h||!/^\d{4}\/\d{2}\/\d{2}$/.test(d)||!$("ffin").value.trim()){$("save").innerHTML='<span class="bad">馬・日付（2026/12/06の形）・着順を入れてください</span>';return}
+  st.starts.push({o:h.o,n,d,v:$("fv").value.trim(),R:$("fR").value.trim(),race:$("frace").value.trim(),fin:$("ffin").value.trim().replace("着",""),prize:+$("fp").value||0,odds:$("fo").value.trim()});
+  for(const id of ["fd","fv","fR","frace","ffin","fp","fo"])$(id).value="";save("出走記録を追加")};
+$("starts").addEventListener("click",e=>{const i=e.target.dataset.del;if(i==null)return;const s=st.starts[i];if(e.target.dataset.armed){st.starts.splice(+i,1);save(`${s.n}の${s.d}を削除`)}else{e.target.dataset.armed=1;e.target.textContent="本当に削除"}});
+$("starts").addEventListener("change",e=>{const i=e.target.dataset.odds;if(i==null)return;st.starts[i].odds=e.target.value.trim();save("単勝オッズを更新")});
+$("sf").onchange=render;
+$("addA").onclick=()=>{const p=parseFloat($("ap").value);if(!p){$("save").innerHTML='<span class="bad">ポイントを数字で入れてください</span>';return}
+  (st.adj=st.adj||[]).push({o:$("ao").value,pts:p,horse:$("ah").value.trim(),note:$("an").value.trim()});for(const id of ["ap","ah","an"])$(id).value="";save("調整を追加")};
+$("adj").addEventListener("click",e=>{const i=e.target.dataset.adel;if(i==null)return;st.adj.splice(+i,1);save("調整を削除")});
+$("ren").onclick=()=>{const old=$("rh").value,nw=$("rn").value.trim();if(!nw||st.horses.some(h=>h.n===nw))return;
+  st.horses.find(h=>h.n===old).n=nw;st.starts.forEach(s=>{if(s.n===old)s.n=nw});(st.adj||[]).forEach(a=>{if(a.horse===old)a.horse=nw});$("rn").value="";save(`${old}→${nw}`)};
+fetch("data.json?t="+Date.now()).then(r=>r.json()).then(v=>{st=v;render();$("save").textContent="毎週日曜17時ごろ自動更新";}).catch(()=>{$("sub").textContent="データを読み込めませんでした。";});
+}
+</script></body></html>
