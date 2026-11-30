@@ -86,7 +86,7 @@ details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}summar
 <li>ポイントは本賞金1万円＝1pt。サイトの本賞金に、下の特別ボーナスを足しています。</li>
 <li>QS：デビューから3戦続けて5着以内で+500（1頭1回）。取消・除外は出走に数えません。</li>
 <li>直接対決：レース開始時点の合計ptが下の人の馬が、上の人の馬に先着したら+500。何人に先着しても1レース500まで。合計が同点のときは付きません。</li>
-<li>同じ日のレースはR番号順に処理し、前のレースの結果まで反映した順位を使います。</li>
+<li>直接対決の順位は、そのレース当日の開始時点（前日までの合計pt）で判定します（サイトの補正と同じ基準）。</li>
 <li>オッズボーナス：2027年1月以降の勝利で単勝オッズ×100pt（上限3,000）。</li>
 <li>MVP・新人王の馬ごとのptには、本賞金・QS・オッズボーナス・馬名付きの調整を数えます。直接対決はオーナーへのボーナスなので数えません。</li>
 <li>6月〜11月23日の戦績はnetkeibaから取り込みました。賞金に付加賞が含まれるため、サイトの数字と数十pt違う馬があります。</li>
@@ -108,9 +108,11 @@ function compute(st){
   st.horses.forEach(h=>horse[h.n]={...h,pts:0,prize:0,wins:0,runs:[],qs:null,missingOdds:0});
   const groups=[];const idx={};
   for(const s of sortStarts(st.starts)){const k=raceKey(s);if(!(k in idx)){idx[k]=groups.length;groups.push({k,d:s.d,v:s.v,R:s.R,race:s.race,rows:[]})}groups[idx[k]].rows.push(s)}
+  let day="",dayStart={};
   for(const g of groups){
+    if(g.d!==day){day=g.d;dayStart={...tot}}
     const rs=g.rows.filter(ran).filter(s=>s.o in tot);
-    const before={...tot};const add=[];
+    const before=dayStart;const add=[];
     const os=[...new Set(rs.map(s=>s.o))];
     if(os.length>1){
       for(const a of os){
