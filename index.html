@@ -172,10 +172,10 @@ function render(){
   const hs=Object.values(r.horse);
   const reach=hs.filter(h=>/連続中/.test(h.qsState)).sort((a,b)=>b.runs.length-a.runs.length);
   $("qs").innerHTML=`<table class="t"><thead><tr><th>馬</th><th>オーナー</th><th>着順</th><th>状態</th></tr></thead><tbody>${reach.map(h=>`<tr><td>${esc(h.n)}</td><td>${esc(h.o)}</td><td>${h.runs.map(f=>f===99?"中":f).join("-")}</td><td><span class="pill${h.runs.length===2?" go":""}">${h.runs.length===2?"次走で達成":h.qsState}</span></td></tr>`).join("")}</tbody></table><p class="status">達成済み：${hs.filter(h=>h.qs).map(h=>esc(h.n)).join("、")||"なし"}</p>`;
-  const top=(arr,f)=>arr.slice().sort((a,b)=>f(b)-f(a)).slice(0,3);
-  const card=(t,prize,list,val,who,unit="")=>`<div class="card title-card"><h2>${t}<span class="status"> ${prize}</span></h2>${list.map((x,i)=>`<p style="margin:${i?6:0}px 0"><span class="${i?"num":"big"}">${fmt(val(x))}${unit}</span> <span class="who">${esc(who(x))}</span></p>`).join("")}</div>`;
+  const top=(arr,f,n=99)=>arr.slice().sort((a,b)=>f(b)-f(a)).slice(0,n);
+  const card=(t,prize,list,val,who,unit="")=>`<div class="card title-card"><h2>${t}<span class="status"> ${prize}</span></h2>${list.map((x,i)=>`<p style="margin:${i?4:0}px 0">${i?`<span class="status">${i+1}. </span>`:""}<span class="${i?"num":"big"}">${fmt(val(x))}${unit}</span> <span class="who">${esc(who(x))}</span></p>`).join("")}</div>`;
   const wins=st.owners.map(o=>({o,w:r.wins[o]}));
-  $("titles").innerHTML=card("MVP","最もptを稼いだ馬",top(hs,h=>h.pts),h=>h.pts,h=>`${h.n}（${h.o}）`)+card("サイ・ヤング賞","チーム勝利数",top(wins,x=>x.w),x=>x.w,x=>x.o,"勝")+card("新人王","7巡目以降の馬",top(hs.filter(h=>h.rd>=7),h=>h.pts),h=>h.pts,h=>`${h.n}（${h.o}・${h.rd}巡目）`)+card("ワールドチャンピオン","合計1位",[order[0]],o=>r.tot[o],o=>o);
+  $("titles").innerHTML=card("MVP","最もptを稼いだ馬",top(hs,h=>h.pts,10),h=>h.pts,h=>`${h.n}（${h.o}）`)+card("サイ・ヤング賞","チーム勝利数",top(wins,x=>x.w),x=>x.w,x=>x.o,"勝")+card("新人王","7巡目以降の馬",top(hs.filter(h=>h.rd>=7),h=>h.pts,5),h=>h.pts,h=>`${h.n}（${h.o}・${h.rd}巡目）`)+card("ワールドチャンピオン","合計pt（2位はリーグ優勝）",order,o=>r.tot[o],o=>o);
   const opts=st.horses.slice().sort((a,b)=>a.o===b.o?a.rd-b.rd:st.owners.indexOf(a.o)-st.owners.indexOf(b.o)).map(h=>`<option value="${esc(h.n)}">${esc(h.o)}：${esc(h.n)}</option>`).join("");
   for(const id of ["fh","rh"]){const v=$(id).value;$(id).innerHTML=opts;if(v)$(id).value=v}
   const sv=$("sf").value;$("sf").innerHTML=`<option value="">全頭（新しい順）</option>`+opts;$("sf").value=sv;
