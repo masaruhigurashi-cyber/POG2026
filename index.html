@@ -74,6 +74,10 @@ details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}summar
 .toc a:hover,.toc a:focus-visible{border-bottom-color:var(--red);color:#fff}
 @media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
 html{scroll-behavior:smooth;scroll-padding-top:56px}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:14px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+#trendFig{min-height:320px}#trendSvg text{font:12px "Noto Sans JP",sans-serif;fill:var(--sub)}#trendSvg .lab{font-weight:700;font-size:13px}
+.mc{border:2px solid var(--red);border-radius:8px;padding:12px 14px;margin:0 0 14px}.mc h3{margin:0 0 6px;font-size:17px}.mc ul{margin:4px 0 0;padding-left:1.2em;font-size:14px}
+.upc{font-size:14px;margin:0 0 14px;color:var(--sub)}
 @media(max-width:600px){.board td.tot{font-size:26px}.board td.n{font-size:18px}.board .hide{display:none}table.t{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.board tbody tr{animation:up .5s both}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
 </style></head><body>
@@ -82,14 +86,19 @@ html{scroll-behavior:smooth;scroll-padding-top:56px}@media(prefers-reduced-motio
 <p class="lead" id="sub">読み込み中…</p>
 <div class="scroll"><table class="board"><thead><tr><th>順位</th><th>オーナー</th><th>合計</th><th class="hide">本賞金</th><th>QS</th><th>直接対決</th><th class="hide">オッズ</th><th class="hide">調整</th><th>今週</th></tr></thead><tbody id="board"></tbody></table></div>
 </div></header>
-<nav class="toc" aria-label="目次"><div class="wrap scroll"><a href="#standings">順位表</a><a href="#week-bonus">今週のボーナス</a><a href="#next-race">次走報</a><a href="#awards">タイトル争い</a><a href="#qs-reach">QSリーチ</a><a href="#history">ボーナス履歴</a><a href="#rules">ルール</a></div></nav>
+<nav class="toc" aria-label="目次"><div class="wrap scroll"><a href="#standings">順位表</a><a href="#week-bonus">今週のボーナス</a><a href="#trend">推移</a><a href="#next-race">次走報・対戦</a><a href="#awards">タイトル争い</a><a href="#qs-reach">QSリーチ</a><a href="#history">ボーナス履歴</a><a href="#rules">ルール</a></div></nav>
 
 <main>
 <section class="band"><div class="wrap grid">
 <div class="card" id="week-bonus"><h2 id="wkH">今週のボーナス</h2><div id="week"></div></div>
 </div></section>
+<section class="band" style="padding-top:0" id="trend"><div class="wrap card">
+<h2>順位の推移</h2><p class="status" style="margin:0 0 6px">週ごとの合計pt（本賞金＋ボーナス）。開催週の最終日時点。</p>
+<div class="fig" id="trendFig"><svg id="trendSvg" role="img" aria-label="オーナー別の合計ptの推移"></svg></div>
+<div class="legend" id="trendLegend"></div>
+</div></section>
 <section class="band" style="padding-top:0" id="next-race"><div class="wrap card">
-<h2>次走報</h2><p class="status" id="nbSub" style="margin:0 0 10px">netkeibaの次走・近況情報とニュースから、指名馬の分だけをまとめています。</p>
+<h2>次走報</h2><div id="match"></div><p class="status" id="nbSub" style="margin:0 0 10px">netkeibaの次走・近況情報とニュースから、指名馬の分だけをまとめています。</p>
 <div id="nbList"></div><details id="nbNone"><summary>情報なし</summary><p class="status" id="nbNoneList"></p></details>
 </div></section>
 <section class="band" style="padding-top:0" id="awards"><div class="wrap">
@@ -124,14 +133,14 @@ function ran(s){return !NOT_RUN.test(String(s.fin||"").replace("着",""))}
 function raceKey(s){return s.v?`${s.d}|${s.v}|${+s.R||0}`:`${s.d}|${s.race}`}
 function sortStarts(a){return a.slice().sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:((+x.R||0)-(+y.R||0))||(VENUES.indexOf(x.v)-VENUES.indexOf(y.v)))}
 function compute(st){
-  const owners=st.owners, tot={}, prize={}, bon={}, wins={}, thirds={}, thirdList={}, horse={}, log=[];
+  const owners=st.owners, tot={}, prize={}, bon={}, wins={}, thirds={}, thirdList={}, horse={}, log=[], daily=[];
   owners.forEach(o=>{tot[o]=0;prize[o]=0;bon[o]={qs:0,dm:0,odds:0,adj:0};wins[o]=0;thirds[o]=0;thirdList[o]=[]});
   st.horses.forEach(h=>horse[h.n]={...h,pts:0,prize:0,wins:0,runs:[],qs:null,missingOdds:0});
   const groups=[];const idx={};
   for(const s of sortStarts(st.starts)){const k=raceKey(s);if(!(k in idx)){idx[k]=groups.length;groups.push({k,d:s.d,v:s.v,R:s.R,race:s.race,rows:[]})}groups[idx[k]].rows.push(s)}
   let day="",dayStart={};
   for(const g of groups){
-    if(g.d!==day){day=g.d;dayStart={...tot}}
+    if(g.d!==day){if(day)daily.push({d:day,tot:{...tot}});day=g.d;dayStart={...tot}}
     const rs=g.rows.filter(ran).filter(s=>s.o in tot);
     const before=dayStart;const add=[];
     const os=[...new Set(rs.map(s=>s.o))];
@@ -153,6 +162,7 @@ function compute(st){
     for(const b of add){if(!b.pts)continue;tot[b.o]+=b.pts;bon[b.o][b.type]+=b.pts;if(b.type!=="dm"&&horse[b.horse])horse[b.horse].pts+=b.pts}
     log.push(...add);
   }
+  if(day)daily.push({d:day,tot:{...tot}});
   for(const a of st.adj||[]){if(!(a.o in tot))continue;tot[a.o]+=+a.pts||0;bon[a.o].adj+=+a.pts||0;if(a.horse&&horse[a.horse])horse[a.horse].pts+=+a.pts||0}
   const last=st.starts.reduce((m,s)=>s.d>m?s.d:m,"");
   const wk=last?new Date(new Date(last.replace(/\//g,"-")).getTime()-6*864e5).toISOString().slice(0,10).replace(/-/g,"/"):"";
@@ -160,7 +170,7 @@ function compute(st){
   st.starts.filter(s=>s.d>=wk&&ran(s)).forEach(s=>{if(s.o in weekDelta)weekDelta[s.o]+=+s.prize||0});
   log.filter(b=>b.d>=wk).forEach(b=>weekDelta[b.o]+=b.pts);
   for(const h of Object.values(horse)){const r=h.runs;h.qsState=h.qs?"達成":r.length===0?"未出走":r.slice(0,3).some(f=>f>5)?"失効":`${r.length}戦連続中`}
-  return {tot,prize,bon,wins,thirds,thirdList,horse,log,last,wk,weekDelta};
+  return {tot,prize,bon,wins,thirds,thirdList,horse,log,last,wk,weekDelta,daily};
 }
 function parseLatest(text){
   const out=[];let d="",v="",R="",race="",cur=null;
@@ -183,7 +193,7 @@ let st=null,db=null,docRef=null,canWrite=false,pending=[];
 const TYPE={qs:["QS","qs"],dm:["直接対決",""],odds:["オッズ","odds"],oddsMissing:["オッズ未入力","warn"]};
 function render(){
   if(!st){return}
-  const r=compute(st);
+  const r=compute(st);lastR=r;
   const order=st.owners.slice().sort((a,b)=>r.tot[b]-r.tot[a]);
   $("sub").textContent=`${r.last}までの結果を反映（6人×12頭）。合計＝本賞金＋特別ボーナス。`;
   $("board").innerHTML=order.map((o,i)=>{const b=r.bon[o],c=v=>`<td class="n${v?"":" zero"}">${fmt(v)}</td>`;
@@ -208,7 +218,7 @@ function render(){
   $("starts").innerHTML=`<table class="t"><thead><tr><th>日付</th><th>馬</th><th>レース</th><th class="r">着</th><th class="r">賞金</th><th>単勝</th><th></th></tr></thead><tbody>${list.map(({s,i})=>`<tr><td>${esc(s.d)}</td><td>${esc(s.n)}</td><td>${esc(s.v||"")}${s.R?esc(s.R)+"R":""} ${esc(s.race)}</td><td class="r">${esc(s.fin)}</td><td class="r">${fmt(+s.prize||0)}</td><td><input data-odds="${i}" value="${esc(s.odds||"")}" size="4" ${canWrite?"":"disabled"}></td><td><button class="x" data-del="${i}" ${canWrite?"":"disabled"}>削除</button></td></tr>`).join("")}</tbody></table>`;
   $("adj").innerHTML=(st.adj||[]).map((a,i)=>`<div class="row"><span>${esc(a.o)} ${a.pts>0?"+":""}${fmt(+a.pts)}　${esc(a.horse||"")} ${esc(a.note||"")}</span><button class="x" data-adel="${i}" ${canWrite?"":"disabled"}>削除</button></div>`).join("");
   for(const id of ["parse","addS","addA","ren"])$(id).disabled=!canWrite;
-  renderNews();
+  renderNews();drawTrend();
 }
 let nb=null;const NB_EMBED={"updated": "2026/11/30", "items": {"ショウナンガレオン": {"next": {"a": "2026/12/26(土) ホープフルＳ", "at": "2026/11/27"}, "state": null, "news": [{"d": "2026/11/25", "t": "【POG】ショウナンガレオンはホープフルSへ 東スポ杯2歳S2着も師は悲観せず/馬三郎のつぶやき", "u": "https://news.netkeiba.com/?pid=news_view&no=349896"}]}, "ゴールデンプロミス": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/11/13"}, "news": [{"d": "2026/11/29", "t": "【京都２歳Ｓ】ゴールデンプロミスがＶ　矢作師×藤田晋オーナー所有馬コンビ　コントレイル産駒での重賞初Ｖに師も喜び", "u": "https://news.netkeiba.com/?pid=news_view&no=350375"}]}, "デアグランツ": {"next": {"a": "2026/12/26(土) ホープフルＳ", "at": "2026/10/23"}, "state": {"a": "放牧 休養のため放牧", "at": "2026/08/21"}, "news": [{"d": "2026/11/29", "t": "インゼルプレミアムパーティーを開催　鹿戸師はホープフルＳ出走のデアグランツについて「中山２０００メートルは合う」と意気込み", "u": "https://news.netkeiba.com/?pid=news_view&no=350487"}, {"d": "2026/11/27", "t": "【注目馬動向】夏の北海道開催で2連勝中のデアグランツはホープフルSへ　鹿戸調教師が発表", "u": "https://news.netkeiba.com/?pid=news_view&no=350180"}]}, "シャローチャンプ": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/10/02"}, "news": []}, "ジーティーサクラ": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/10/02"}, "news": [{"d": "2026/11/12", "t": "【注目馬動向】ジーティーサクラは来春の復帰を目指す　吉岡調教師「脚元に不安が出たので」　阪神2歳戦最速の末脚", "u": "https://news.netkeiba.com/?pid=news_view&no=348520"}]}, "ヤングリッチ": {"next": null, "state": null, "news": [{"d": "2026/10/23", "t": "【POG】初戦3着のヤングリッチ次走は確勝級/馬三郎のつぶやき", "u": "https://news.netkeiba.com/?pid=news_view&no=346463"}]}, "ジェットシェヴロン": {"next": null, "state": null, "news": [{"d": "2026/10/16", "t": "【新馬戦】厩舎期待の良血馬ジェットシェヴロン　潜在能力の高さ疑いなし", "u": "https://news.netkeiba.com/?pid=news_view&no=345715"}]}, "ラガリーガ": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/10/23"}, "news": []}, "フィリオソラーレ": {"next": null, "state": {"a": "放牧 放牧から帰厩", "at": "2026/11/27"}, "news": []}, "ソブリオ": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/11/20"}, "news": [{"d": "2026/11/17", "t": "【注目馬動向】新馬圧勝の4・1億円馬ソブリオ&エリザベス女王杯2着のカムニャックは一度放牧へ　今後は年内に使うかなどを含めて未定", "u": "https://news.netkeiba.com/?pid=news_view&no=349089"}]}, "ロジクラウン": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/07/24"}, "news": []}, "サンタンジェロ": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/11/27"}, "news": []}, "ハートノート": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/11/06"}, "news": []}, "ブックオブケルズ": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/10/02"}, "news": []}, "ゴールデンハニビー": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/10/30"}, "news": []}, "ジョドレルバンク": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/11/27"}, "news": []}, "ダノンダックス": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/11/27"}, "news": [{"d": "2026/11/26", "t": "【注目馬動向】3冠牝馬リバティアイランドを半姉に持つ超良血馬ダノンダックスの次走は来年に　始動戦で距離短縮も検討", "u": "https://news.netkeiba.com/?pid=news_view&no=350051"}]}, "ホウオウシュウ": {"next": {"a": "2026/12/13(日) １２月１３日(中山)ダート１８００ｍ", "at": "2026/11/27"}, "state": {"a": "放牧 休養のため放牧", "at": "2026/11/06"}, "news": []}, "インカルナータ": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/11/20"}, "news": [{"d": "2026/11/10", "t": "【デイリー杯2歳S】前走は4角で逸走…エフフォーリア産駒のインカルナータが巻き返しなるか", "u": "https://news.netkeiba.com/?pid=news_view&no=347761"}]}, "エクアトーレ": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/11/06"}, "news": [{"d": "2026/11/05", "t": "エクアトーレが右前脚骨折　全治６カ月以上　Ｇ１・６勝馬イクイノックスの全妹", "u": "https://news.netkeiba.com/?pid=news_view&no=347848"}]}, "ウィクフォード": {"next": {"a": "2026/11/30(月) 2歳未勝利 上記レースの結果が確定いたしました。", "at": ""}, "state": {"a": "放牧 放牧中", "at": "2026/08/10"}, "news": []}, "ブラスオルケスター": {"next": {"a": "2026/11/29(日) 2歳未勝利 上記レースの結果が確定いたしました。", "at": ""}, "state": null, "news": []}, "マルスレジーナ": {"next": null, "state": {"a": "入厩 10/12日（月）東京３R芝1,800m", "at": "2026/09/28"}, "news": []}, "コナパームス": {"next": {"a": "2026/11/29(日) 2歳未勝利 上記レースの結果が確定いたしました。", "at": ""}, "state": null, "news": []}, "ホウオウモノポリー": {"next": {"a": "2026/12/12(土) エリカ賞", "at": "2026/10/23"}, "state": {"a": "放牧 休養のため放牧", "at": "2026/08/07"}, "news": []}, "エルドボルグ": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/11/13"}, "news": [{"d": "2026/11/13", "t": "東スポ杯２歳Ｓを回避したエルドボルグ　右前脚膝の橈骨遠位端に骨折が判明　クラシック戦線から離脱へ", "u": "https://news.netkeiba.com/?pid=news_view&no=348612"}]}, "チェスティーノ": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/09/04"}, "news": []}, "レニュアージュ": {"next": {"a": "2026/12/5(土) こうやまき賞", "at": "2026/11/13"}, "state": {"a": "放牧 休養のため放牧", "at": "2026/08/14"}, "news": []}, "タクティシアン": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/10/23"}, "news": []}, "ジャンゴッド": {"next": null, "state": null, "news": [{"d": "2026/11/21", "t": "【21日の注目・京都4R】2・9億馬ジャンゴッドが初勝利へ　半兄は24年皐月賞馬ジャスティンミラノ", "u": "https://news.netkeiba.com/?pid=news_view&no=349437"}]}, "ノヴァヴェローチェ": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/09/04"}, "news": [{"d": "2026/11/29", "t": "【京都2歳S】ノヴァヴェローチェ2着　いったん先頭も…上村師「勝ったと思ったけどね」", "u": "https://news.netkeiba.com/?pid=news_view&no=350352"}]}, "エスクアドラ": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/11/13"}, "news": []}, "ブレイクアウェイ": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/11/20"}, "news": []}, "アトミックリーチ": {"next": {"a": "2027/2/7(日) ゆりかもめ賞", "at": "2026/11/27"}, "state": {"a": "放牧 休養のため放牧", "at": "2026/11/06"}, "news": []}, "サンリットブーケ": {"next": {"a": "2026/12/5(土) 2歳新馬 上記レースに出走想定されております。", "at": ""}, "state": null, "news": []}, "サンライズレガシー": {"next": {"a": "2026/12/6(日) 2歳新馬 上記レースに出走想定されております。", "at": ""}, "state": null, "news": []}, "キューティボンド": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/11/20"}, "news": [{"d": "2026/11/17", "t": "【注目馬動向・2歳】デイリー杯2歳Sで4着のキューティボンドは年内休養　フランソワーズはエリカ賞を視野", "u": "https://news.netkeiba.com/?pid=news_view&no=349104"}]}, "ユメノカケラ": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/10/23"}, "news": []}, "キングリア": {"next": null, "state": {"a": "放牧 休養のため放牧", "at": "2026/11/27"}, "news": []}, "レジューノワール": {"next": {"a": "2026/11/29(日) 2歳新馬 上記レースの結果が確定いたしました。", "at": ""}, "state": null, "news": [{"d": "2026/11/30", "t": "【東京6R・2歳新馬】アーモンドアイ×キタサンブラック「16冠配合」レジューノワールがデビュー戦快勝　ルメール騎手「瞬発力はお母さんと同じくらい」", "u": "https://news.netkeiba.com/?pid=news_view&no=350528"}]}, "ダノンデスティニー": {"next": null, "state": null, "news": []}}};
 function renderNews(){
@@ -231,7 +241,39 @@ function renderNews(){
   $("nbSub").textContent=`netkeibaの次走・近況情報とニュースから、指名馬の分だけをまとめています（${nb.updated}時点）。`;
   $("nbList").innerHTML=rows.map(r=>`<div class="nb"><div class="when${r.when?"":" rest"}">${r.when?esc(r.when.slice(5)):`<span class="tagx ${r.hurt?"hurt":"rest"}">${esc(r.kind)}</span>`}</div><div><b>${esc(r.h.n)}</b><span class="own">${esc(r.h.o)}</span></div>
 <div class="plan">${r.plan?esc(r.plan):""}${r.plan&&r.stt?"　":""}${r.stt?`<span class="status">${esc(r.stt)}</span>`:""}</div>${r.news.length?`<ul>${r.news.map(x=>`<li>${esc(x.d.slice(5))} ${/^https:\/\//.test(x.u)?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`:esc(x.t)}</li>`).join("")}</ul>`:""}</div>`).join("");
+  renderMatch(lastR||compute(st));
   $("nbNoneList").textContent=none.map(h=>`${h.n}（${h.o}）`).join("、");$("nbNone").querySelector("summary").textContent=`情報なし（${none.length}頭）`;
+}
+const OC=["#c8102e","#1f77b4","#2a9d4b","#e08a00","#7b4fbf","#13a3a3"];
+let lastR=null;
+function drawTrend(){const s=$("trendSvg");if(!s||!lastR||!st)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const wk={};for(const p of lastR.daily){const dt=new Date(p.d.replace(/\//g,"-")+"T00:00:00Z");const off=(dt.getUTCDay()+5)%7;const end=new Date(dt.getTime()+(6-off)*864e5).toISOString().slice(0,10);wk[end]=p}
+  const pts=Object.keys(wk).sort().map(k=>({k,tot:wk[k].tot}));if(pts.length<2){s.innerHTML="";return}
+  const narrow=W<520,L=narrow?36:48,R=narrow?70:92,T=12,B=26;const max=Math.max(...pts.flatMap(p=>st.owners.map(o=>p.tot[o])))*1.05||1;
+  const x=i=>L+(W-L-R)*i/(pts.length-1),y=v=>T+(H-T-B)*(1-v/max);
+  const step=max>12000?5000:max>6000?2000:1000;let g="";
+  for(let v=0;v<=max;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v.toLocaleString("ja-JP")}</text>`;
+  const every=Math.ceil(pts.length/(narrow?4:8));pts.forEach((p,i)=>{if(i%every===0||i===pts.length-1)g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${+p.k.slice(5,7)}/${+p.k.slice(8)}</text>`});
+  const ends=st.owners.map((o,j)=>({o,c:OC[j%6],y:y(pts[pts.length-1].tot[o]),v:pts[pts.length-1].tot[o]})).sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<15)ends[i].y=ends[i-1].y+15;
+  st.owners.forEach((o,j)=>{g+=`<polyline fill="none" stroke="${OC[j%6]}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map((p,i)=>x(i)+","+y(p.tot[o])).join(" ")}"/><circle cx="${x(pts.length-1)}" cy="${y(pts[pts.length-1].tot[o])}" r="3.5" fill="${OC[j%6]}"/>`});
+  ends.forEach(e=>g+=`<text class="lab" x="${W-R+8}" y="${e.y+4}" style="fill:${e.c}">${esc(e.o)}</text>`);
+  s.innerHTML=g;
+  $("trendLegend").innerHTML=st.owners.map((o,j)=>`<span><i style="background:${OC[j%6]}"></i>${esc(o)}</span>`).join("");
+}
+const trendRO=new ResizeObserver(drawTrend);trendRO.observe($("trendSvg"));
+function renderMatch(r){
+  const el=$("match");if(!el)return;if(!nb||!nb.items){el.innerHTML="";return}
+  const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10).replace(/-/g,"/");
+  const pad=d=>d.replace(/(\d{4})\/(\d{1,2})\/(\d{1,2})/,(m,y,mo,da)=>`${y}/${mo.padStart(2,"0")}/${da.padStart(2,"0")}`);
+  const up=[];for(const h of st.horses){const it=nb.items[h.n];if(!it||!it.next||!it.next.a||/確定/.test(it.next.a))continue;const m=it.next.a.match(/^(\d{4}\/\d{1,2}\/\d{1,2})\S*\s*(.*)$/);if(!m)continue;const d=pad(m[1]);if(d<today)continue;
+    const race=m[2].replace(/上記レースに出走想定されております。/,"").trim();up.push({h,d,race,key:d+"|"+race.replace(/\s/g,"")})}
+  const grp={};up.forEach(u=>(grp[u.key]=grp[u.key]||[]).push(u));
+  const cards=[];for(const [k,us] of Object.entries(grp)){const os=[...new Set(us.map(u=>u.h.o))];if(os.length<2)continue;
+    const ord=os.slice().sort((a,b)=>r.tot[b]-r.tot[a]);const generic=/新馬|未勝利|1勝|ダート|芝/.test(us[0].race)&&!/賞|Ｓ|S|杯|特別|記念/.test(us[0].race);
+    const lines=[];for(let i=1;i<ord.length;i++){const lo=ord[i],hi=ord.slice(0,i).filter(o=>r.tot[o]>r.tot[lo]);if(hi.length)lines.push(`<li><b>${esc(lo)}</b>の馬が ${hi.map(esc).join("・")} の馬に先着すれば <b>+500</b></li>`)}
+    cards.push(`<div class="mc"><h3>${esc(us[0].d.slice(5))} ${esc(us[0].race)}</h3><div>${us.map(u=>`${esc(u.h.n)}（${esc(u.h.o)}）`).join(" vs ")}</div><ul>${lines.join("")||"<li>合計ptが同じため、直接対決のボーナスは付きません</li>"}</ul>${generic?'<p class="status" style="margin:6px 0 0">同じ日・同じ条件の予定です。同じレースかは出馬表で確認してください。</p>':""}</div>`)}
+  const single=up.filter(u=>grp[u.key].length===1||new Set(grp[u.key].map(x=>x.h.o)).size===1).sort((a,b)=>a.d.localeCompare(b.d)).slice(0,8);
+  el.innerHTML=`<h3 style="margin:0 0 8px;font-size:18px">指名馬同士の対戦予定</h3>${cards.join("")||'<p class="status" style="margin:0 0 8px">今のところ、別オーナーの指名馬が同じレースに出る予定はありません。</p>'}<p class="upc">近い出走予定：${single.map(u=>`${esc(u.d.slice(5))} ${esc(u.race)}（${esc(u.h.n)}）`).join("、")||"なし"}</p><p class="status" style="margin:-8px 0 14px">対戦予定は次走情報から自動で組んでいます。ボーナスの判定は当日開始時点の順位なので、それまでのレース結果で変わることがあります。</p>`;
 }
 let saving=Promise.resolve();
 function save(msg){st.updated=new Date().toISOString();render();if(!docRef)return;
