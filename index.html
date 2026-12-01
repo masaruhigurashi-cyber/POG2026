@@ -68,30 +68,38 @@ details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}summar
 .nb .plan{grid-column:2}.nb ul{grid-column:2;margin:2px 0 0;padding:0;list-style:none;font-size:13px}
 .nb li{margin:2px 0}.nb a{color:inherit}.nb .tagx{font-size:12px;padding:1px 7px;border-radius:99px;margin-right:6px;background:#1d6b4d;color:#fff}.nb .tagx.hurt{background:var(--red)}.nb .tagx.rest{background:#777}
 @media(max-width:600px){.nb{grid-template-columns:1fr}.nb .plan,.nb ul{grid-column:1}}
+.toc{background:var(--board2);border-top:1px solid #1f5a43;padding:0 max(5vw,16px)}
+.toc .wrap{display:flex;gap:4px;white-space:nowrap}
+.toc a{flex:none;color:#e9f2ec;text-decoration:none;font-size:14px;font-weight:500;padding:12px 12px;min-height:44px;display:flex;align-items:center;border-bottom:3px solid transparent}
+.toc a:hover,.toc a:focus-visible{border-bottom-color:var(--red);color:#fff}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+html{scroll-behavior:smooth;scroll-padding-top:56px}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media(max-width:600px){.board td.tot{font-size:26px}.board td.n{font-size:18px}.board .hide{display:none}table.t{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.board tbody tr{animation:up .5s both}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
 </style></head><body>
-<header class="band hero"><div class="wrap">
+<header class="band hero" id="standings"><div class="wrap">
 <h1 id="hl">POG特別ルール集計</h1>
 <p class="lead" id="sub">読み込み中…</p>
 <div class="scroll"><table class="board"><thead><tr><th>順位</th><th>オーナー</th><th>合計</th><th class="hide">本賞金</th><th>QS</th><th>直接対決</th><th class="hide">オッズ</th><th class="hide">調整</th><th>今週</th></tr></thead><tbody id="board"></tbody></table></div>
 </div></header>
+<nav class="toc" aria-label="目次"><div class="wrap scroll"><a href="#standings">順位表</a><a href="#week-bonus">今週のボーナス</a><a href="#next-race">次走報</a><a href="#awards">タイトル争い</a><a href="#qs-reach">QSリーチ</a><a href="#history">ボーナス履歴</a><a href="#rules">ルール</a></div></nav>
+
 <main>
 <section class="band"><div class="wrap grid">
-<div class="card"><h2 id="wkH">今週のボーナス</h2><div id="week"></div></div>
+<div class="card" id="week-bonus"><h2 id="wkH">今週のボーナス</h2><div id="week"></div></div>
 </div></section>
-<section class="band" style="padding-top:0" id="jisou"><div class="wrap card">
+<section class="band" style="padding-top:0" id="next-race"><div class="wrap card">
 <h2>次走報</h2><p class="status" id="nbSub" style="margin:0 0 10px">netkeibaの次走・近況情報とニュースから、指名馬の分だけをまとめています。</p>
 <div id="nbList"></div><details id="nbNone"><summary>情報なし</summary><p class="status" id="nbNoneList"></p></details>
 </div></section>
-<section class="band" style="padding-top:0"><div class="wrap">
+<section class="band" style="padding-top:0" id="awards"><div class="wrap">
 <h2>タイトル争い</h2><div class="grid" id="titles"></div>
 </div></section>
 <section class="band" style="padding-top:0"><div class="wrap grid">
-<div class="card"><h2>QSリーチ</h2><p class="status" style="margin:0 0 8px">デビューから5着以内が続いている馬。次走も5着以内なら+500。</p><div id="qs"></div></div>
-<div class="card"><h2>ボーナス履歴</h2><div id="log" style="max-height:520px;overflow:auto"></div></div>
+<div class="card" id="qs-reach"><h2>QSリーチ</h2><p class="status" style="margin:0 0 8px">デビューから5着以内が続いている馬。次走も5着以内なら+500。</p><div id="qs"></div></div>
+<div class="card" id="history"><h2>ボーナス履歴</h2><div id="log" style="max-height:520px;overflow:auto"></div></div>
 </div></section>
-<section class="band" style="padding-top:0"><div class="wrap card">
+<section class="band" style="padding-top:0" id="rules"><div class="wrap card">
 <h2>ルール</h2>
 <div hidden><select id="fh"></select><select id="rh"></select><select id="sf"></select><select id="ao"></select><div id="starts"></div><div id="adj"></div><button id="parse"></button><button id="addS"></button><button id="addA"></button><button id="ren"></button><textarea id="paste"></textarea><span id="pmsg"></span><div id="preview"></div><input id="fd"><input id="fv"><input id="fR"><input id="frace"><input id="ffin"><input id="fp"><input id="fo"><input id="ap"><input id="ah"><input id="an"><input id="rn"></div><details open><summary>ルールと計算の約束ごと</summary><ul class="rules">
 <li>ポイントは本賞金1万円＝1pt。サイトの本賞金に、下の特別ボーナスを足しています。</li>
