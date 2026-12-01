@@ -98,6 +98,7 @@ details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}summar
 <li>QS：デビューから3戦続けて5着以内で+500（1頭1回）。取消・除外は出走に数えません。</li>
 <li>直接対決：レース開始時点の合計ptが下の人の馬が、上の人の馬に先着したら+500。何人に先着しても1レース500まで。合計が同点のときは付きません。</li>
 <li>直接対決の順位は、そのレース当日の開始時点（前日までの合計pt）で判定します（サイトの補正と同じ基準）。</li>
+<li>3着ダービー：シーズン中の3着の回数がいちばん多いオーナーが優勝（ボーナス5,000万円＝5,000pt）。経過は「タイトル争い」に表示。優勝ボーナスはシーズン終了時に「ポイント調整」で加えます。</li>
 <li>オッズボーナス：2027年1月以降の勝利で単勝オッズ×100pt（上限3,000）。</li>
 <li>MVP・新人王の馬ごとのptには、本賞金・QS・オッズボーナス・馬名付きの調整を数えます。直接対決はオーナーへのボーナスなので数えません。</li>
 <li>次走報はnetkeibaの「次走・近況情報」（利用者の投稿・netkeiba独自の想定を含む）とnetkeibaニュースの見出しです。公式発表と違う場合があります。</li>
@@ -115,8 +116,8 @@ function ran(s){return !NOT_RUN.test(String(s.fin||"").replace("着",""))}
 function raceKey(s){return s.v?`${s.d}|${s.v}|${+s.R||0}`:`${s.d}|${s.race}`}
 function sortStarts(a){return a.slice().sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:((+x.R||0)-(+y.R||0))||(VENUES.indexOf(x.v)-VENUES.indexOf(y.v)))}
 function compute(st){
-  const owners=st.owners, tot={}, prize={}, bon={}, wins={}, horse={}, log=[];
-  owners.forEach(o=>{tot[o]=0;prize[o]=0;bon[o]={qs:0,dm:0,odds:0,adj:0};wins[o]=0});
+  const owners=st.owners, tot={}, prize={}, bon={}, wins={}, thirds={}, thirdList={}, horse={}, log=[];
+  owners.forEach(o=>{tot[o]=0;prize[o]=0;bon[o]={qs:0,dm:0,odds:0,adj:0};wins[o]=0;thirds[o]=0;thirdList[o]=[]});
   st.horses.forEach(h=>horse[h.n]={...h,pts:0,prize:0,wins:0,runs:[],qs:null,missingOdds:0});
   const groups=[];const idx={};
   for(const s of sortStarts(st.starts)){const k=raceKey(s);if(!(k in idx)){idx[k]=groups.length;groups.push({k,d:s.d,v:s.v,R:s.R,race:s.race,rows:[]})}groups[idx[k]].rows.push(s)}
@@ -136,6 +137,7 @@ function compute(st){
       const p=+s.prize||0; prize[s.o]+=p; tot[s.o]+=p;
       const h=horse[s.n]||(horse[s.n]={o:s.o,n:s.n,rd:0,pts:0,prize:0,wins:0,runs:[],qs:null,missingOdds:0});
       h.prize+=p;h.pts+=p;h.runs.push(finNum(s.fin));
+      if(finNum(s.fin)===3){thirds[s.o]++;thirdList[s.o].push({n:s.n,d:g.d,race:g.race,v:g.v,R:g.R})}
       if(finNum(s.fin)===1){h.wins++;wins[s.o]++;
         if(s.d>="2027/01/01"){const od=parseFloat(s.odds);if(od>0){const b=Math.min(Math.round(od*100),3000);add.push({type:"odds",o:s.o,pts:b,horse:s.n,note:`単勝${od}倍`,d:g.d,race:g.race,v:g.v,R:g.R})}else{h.missingOdds++;add.push({type:"oddsMissing",o:s.o,pts:0,horse:s.n,note:"単勝オッズ未入力",d:g.d,race:g.race,v:g.v,R:g.R})}}}
       if(h.runs.length===3&&h.runs.every(f=>f<=5)){h.qs=g.d;add.push({type:"qs",o:s.o,pts:500,horse:s.n,note:"デビューから3戦連続5着以内",d:g.d,race:g.race,v:g.v,R:g.R})}
@@ -150,7 +152,7 @@ function compute(st){
   st.starts.filter(s=>s.d>=wk&&ran(s)).forEach(s=>{if(s.o in weekDelta)weekDelta[s.o]+=+s.prize||0});
   log.filter(b=>b.d>=wk).forEach(b=>weekDelta[b.o]+=b.pts);
   for(const h of Object.values(horse)){const r=h.runs;h.qsState=h.qs?"達成":r.length===0?"未出走":r.slice(0,3).some(f=>f>5)?"失効":`${r.length}戦連続中`}
-  return {tot,prize,bon,wins,horse,log,last,wk,weekDelta};
+  return {tot,prize,bon,wins,thirds,thirdList,horse,log,last,wk,weekDelta};
 }
 function parseLatest(text){
   const out=[];let d="",v="",R="",race="",cur=null;
@@ -189,7 +191,7 @@ function render(){
   const top=(arr,f,n=99)=>arr.slice().sort((a,b)=>f(b)-f(a)).slice(0,n);
   const card=(t,prize,list,val,who,unit="")=>`<div class="card title-card"><h2>${t}<span class="status"> ${prize}</span></h2>${list.map((x,i)=>`<p style="margin:${i?4:0}px 0">${i?`<span class="status">${i+1}. </span>`:""}<span class="${i?"num":"big"}">${fmt(val(x))}${unit}</span> <span class="who">${esc(who(x))}</span></p>`).join("")}</div>`;
   const wins=st.owners.map(o=>({o,w:r.wins[o]}));
-  $("titles").innerHTML=card("MVP","最もptを稼いだ馬",top(hs,h=>h.pts,10),h=>h.pts,h=>`${h.n}（${h.o}）`)+card("サイ・ヤング賞","チーム勝利数",top(wins,x=>x.w),x=>x.w,x=>x.o,"勝")+card("新人王","7巡目以降の馬",top(hs.filter(h=>h.rd>=7),h=>h.pts,5),h=>h.pts,h=>`${h.n}（${h.o}・${h.rd}巡目）`)+card("ワールドチャンピオン","合計pt（2位はリーグ優勝）",order,o=>r.tot[o],o=>o);
+  $("titles").innerHTML=card("MVP","最もptを稼いだ馬",top(hs,h=>h.pts,10),h=>h.pts,h=>`${h.n}（${h.o}）`)+card("サイ・ヤング賞","チーム勝利数",top(wins,x=>x.w),x=>x.w,x=>x.o,"勝")+card("新人王","7巡目以降の馬",top(hs.filter(h=>h.rd>=7),h=>h.pts,5),h=>h.pts,h=>`${h.n}（${h.o}・${h.rd}巡目）`)+`<div class="card title-card"><h2>3着ダービー<span class="status"> 3着の回数</span></h2>${st.owners.slice().sort((a,b)=>r.thirds[b]-r.thirds[a]||st.owners.indexOf(a)-st.owners.indexOf(b)).map((o,i,arr)=>{const top=r.thirds[o]>0&&r.thirds[o]===r.thirds[arr[0]];const hs=Object.entries(r.thirdList[o].reduce((m,x)=>(m[x.n]=(m[x.n]||0)+1,m),{})).map(([n,c])=>c>1?n+"×"+c:n).join("、");return `<p style="margin:${i?6:0}px 0"><span class="${top?"big":"num"}">${r.thirds[o]}回</span> <span class="who">${esc(o)}</span>${top?' <span class="pill go">首位</span>':""}<br><span class="status">${esc(hs)||"—"}</span></p>`}).join("")}</div>`+card("ワールドチャンピオン","合計pt（2位はリーグ優勝）",order,o=>r.tot[o],o=>o);
   const opts=st.horses.slice().sort((a,b)=>a.o===b.o?a.rd-b.rd:st.owners.indexOf(a.o)-st.owners.indexOf(b.o)).map(h=>`<option value="${esc(h.n)}">${esc(h.o)}：${esc(h.n)}</option>`).join("");
   for(const id of ["fh","rh"]){const v=$(id).value;$(id).innerHTML=opts;if(v)$(id).value=v}
   const sv=$("sf").value;$("sf").innerHTML=`<option value="">全頭（新しい順）</option>`+opts;$("sf").value=sv;
