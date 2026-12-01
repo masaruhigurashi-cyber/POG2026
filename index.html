@@ -77,7 +77,7 @@ html{scroll-behavior:smooth;scroll-padding-top:56px}@media(prefers-reduced-motio
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:14px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
 #trendFig{min-height:320px}#trendSvg text{font:12px "Noto Sans JP",sans-serif;fill:var(--sub)}#trendSvg .lab{font-weight:700;font-size:13px}
 .mc{border:2px solid var(--red);border-radius:8px;padding:12px 14px;margin:0 0 14px}.mc h3{margin:0 0 6px;font-size:17px}.mc ul{margin:4px 0 0;padding-left:1.2em;font-size:14px}
-.upc{font-size:14px;margin:0 0 14px;color:var(--sub)}
+.nbh{font-size:17px;margin:18px 0 2px;padding-bottom:6px;border-bottom:2px solid var(--ink)}.upc{font-size:14px;margin:0 0 14px;color:var(--sub)}
 .toc{position:sticky;top:0;z-index:5}
 .toc a[aria-current=page]{border-bottom-color:var(--red);color:#fff;font-weight:700}
 [hidden]{display:none!important}
@@ -235,7 +235,7 @@ function renderNews(){
   for(const h of st.horses){const it=nb.items[h.n]||{};let plan=null,when="",kind="";
     if(it.next&&it.next.a){const m=it.next.a.match(/^(\d{4}\/\d{1,2}\/\d{1,2})\S*\s*(.*)$/);if(m&&!/確定/.test(it.next.a)){const d=pad(m[1]);if(d>=today){when=d;plan=m[2].replace(/上記レースに出走想定されております。/,"（出走想定）").trim()}}}
     const fresh=x=>x&&x.a&&(!x.at||!lastRun[h.n]||x.at>=lastRun[h.n]);
-    const stt=fresh(it.state)?it.state.a.replace(/^放牧 /,""):"";
+    const stt=fresh(it.state)&&!(plan&&it.next.at&&it.state.at&&it.state.at<it.next.at)?it.state.a.replace(/^放牧 /,""):"";
     const news=(it.news||[]).filter(x=>!lastRun[h.n]||x.d>=lastRun[h.n]||/骨折|復帰|休養|動向|次走|へ/.test(x.t));
     const hurt=news.some(x=>/骨折|故障|離脱|脚元/.test(x.t));
     if(!plan&&!stt&&!news.length){none.push(h);continue}
@@ -244,8 +244,10 @@ function renderNews(){
   }
   rows.sort((a,b)=>(a.when?0:1)-(b.when?0:1)||a.when.localeCompare(b.when)||(a.hurt?1:0)-(b.hurt?1:0)||st.owners.indexOf(a.h.o)-st.owners.indexOf(b.h.o));
   $("nbSub").textContent=`netkeibaの次走・近況情報とニュースから、指名馬の分だけをまとめています（${nb.updated}時点）。`;
-  $("nbList").innerHTML=rows.map(r=>`<div class="nb"><div class="when${r.when?"":" rest"}">${r.when?esc(r.when.slice(5)):`<span class="tagx ${r.hurt?"hurt":"rest"}">${esc(r.kind)}</span>`}</div><div><b>${esc(r.h.n)}</b><span class="own">${esc(r.h.o)}</span></div>
-<div class="plan">${r.plan?esc(r.plan):""}${r.plan&&r.stt?"　":""}${r.stt?`<span class="status">${esc(r.stt)}</span>`:""}</div>${r.news.length?`<ul>${r.news.map(x=>`<li>${esc(x.d.slice(5))} ${/^https:\/\//.test(x.u)?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`:esc(x.t)}</li>`).join("")}</ul>`:""}</div>`).join("");
+  const rowHtml=r=>`<div class="nb"><div class="when${r.when?"":" rest"}">${r.when?esc(r.when.slice(5)):`<span class="tagx ${r.hurt?"hurt":"rest"}">${esc(r.kind)}</span>`}</div><div><b>${esc(r.h.n)}</b><span class="own">${esc(r.h.o)}</span></div>
+<div class="plan">${r.plan?esc(r.plan):""}${r.plan&&r.stt?"　":""}${r.stt?`<span class="status">${esc(r.stt)}</span>`:""}</div>${r.news.length?`<ul>${r.news.map(x=>`<li>${esc(x.d.slice(5))} ${/^https:\/\//.test(x.u)?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`:esc(x.t)}</li>`).join("")}</ul>`:""}</div>`;
+  const grpH=(t,list)=>list.length?`<h3 class="nbh">${t}<span class="status">（${list.length}頭）</span></h3>`+list.map(rowHtml).join(""):"";
+  $("nbList").innerHTML=grpH("出走予定",rows.filter(r=>r.when))+grpH("故障・長期離脱",rows.filter(r=>!r.when&&r.hurt))+grpH("休養・近況",rows.filter(r=>!r.when&&!r.hurt));
   renderMatch(lastR||compute(st));
   $("nbNoneList").textContent=none.map(h=>`${h.n}（${h.o}）`).join("、");$("nbNone").querySelector("summary").textContent=`情報なし（${none.length}頭）`;
 }
@@ -278,7 +280,7 @@ function renderMatch(r){
     const lines=[];for(let i=1;i<ord.length;i++){const lo=ord[i],hi=ord.slice(0,i).filter(o=>r.tot[o]>r.tot[lo]);if(hi.length)lines.push(`<li><b>${esc(lo)}</b>の馬が ${hi.map(esc).join("・")} の馬に先着すれば <b>+500</b></li>`)}
     cards.push(`<div class="mc"><h3>${esc(us[0].d.slice(5))} ${esc(us[0].race)}</h3><div>${us.map(u=>`${esc(u.h.n)}（${esc(u.h.o)}）`).join(" vs ")}</div><ul>${lines.join("")||"<li>合計ptが同じため、直接対決のボーナスは付きません</li>"}</ul>${generic?'<p class="status" style="margin:6px 0 0">同じ日・同じ条件の予定です。同じレースかは出馬表で確認してください。</p>':""}</div>`)}
   const single=up.filter(u=>grp[u.key].length===1||new Set(grp[u.key].map(x=>x.h.o)).size===1).sort((a,b)=>a.d.localeCompare(b.d)).slice(0,8);
-  el.innerHTML=`<h3 style="margin:0 0 8px;font-size:18px">指名馬同士の対戦予定</h3>${cards.join("")||'<p class="status" style="margin:0 0 8px">今のところ、別オーナーの指名馬が同じレースに出る予定はありません。</p>'}<p class="upc">近い出走予定：${single.map(u=>`${esc(u.d.slice(5))} ${esc(u.race)}（${esc(u.h.n)}）`).join("、")||"なし"}</p><p class="status" style="margin:-8px 0 14px">対戦予定は次走情報から自動で組んでいます。ボーナスの判定は当日開始時点の順位なので、それまでのレース結果で変わることがあります。</p>`;
+  el.innerHTML=`<h3 style="margin:0 0 8px;font-size:18px">指名馬同士の対戦予定</h3>${cards.join("")||'<p class="status" style="margin:0 0 8px">今のところ、別オーナーの指名馬が同じレースに出る予定はありません。</p>'}<p class="status" style="margin:-8px 0 14px">対戦予定は次走情報から自動で組んでいます。ボーナスの判定は当日開始時点の順位なので、それまでのレース結果で変わることがあります。</p>`;
 }
 const TABS=["standings","next","awards","bonus","update","rules"],ALIAS={trend:"standings","week-bonus":"standings","next-race":"next","qs-reach":"bonus",history:"bonus"};
 function showTab(){let t=location.hash.slice(1);t=ALIAS[t]||t;if(!TABS.includes(t)||!document.querySelector(`[data-tab="${t}"]`))t="standings";
