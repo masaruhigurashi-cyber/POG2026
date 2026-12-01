@@ -72,43 +72,48 @@ details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}summar
 .toc .wrap{display:flex;gap:4px;white-space:nowrap}
 .toc a{flex:none;color:#e9f2ec;text-decoration:none;font-size:14px;font-weight:500;padding:12px 12px;min-height:44px;display:flex;align-items:center;border-bottom:3px solid transparent}
 .toc a:hover,.toc a:focus-visible{border-bottom-color:var(--red);color:#fff}
-@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+
 html{scroll-behavior:smooth;scroll-padding-top:56px}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:14px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
 #trendFig{min-height:320px}#trendSvg text{font:12px "Noto Sans JP",sans-serif;fill:var(--sub)}#trendSvg .lab{font-weight:700;font-size:13px}
 .mc{border:2px solid var(--red);border-radius:8px;padding:12px 14px;margin:0 0 14px}.mc h3{margin:0 0 6px;font-size:17px}.mc ul{margin:4px 0 0;padding-left:1.2em;font-size:14px}
 .upc{font-size:14px;margin:0 0 14px;color:var(--sub)}
+.toc{position:sticky;top:0;z-index:5}
+.toc a[aria-current=page]{border-bottom-color:var(--red);color:#fff;font-weight:700}
+[hidden]{display:none!important}
+.hero.compact{padding-bottom:14px}.hero.compact .lead{margin:0}
+section.band:first-of-type{padding-top:clamp(18px,3vw,32px)}
 @media(max-width:600px){.board td.tot{font-size:26px}.board td.n{font-size:18px}.board .hide{display:none}table.t{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.board tbody tr{animation:up .5s both}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
 </style></head><body>
 <header class="band hero" id="standings"><div class="wrap">
 <h1 id="hl">POG特別ルール集計</h1>
 <p class="lead" id="sub">読み込み中…</p>
-<div class="scroll"><table class="board"><thead><tr><th>順位</th><th>オーナー</th><th>合計</th><th class="hide">本賞金</th><th>QS</th><th>直接対決</th><th class="hide">オッズ</th><th class="hide">調整</th><th>今週</th></tr></thead><tbody id="board"></tbody></table></div>
+<div class="scroll" data-tab="standings"><table class="board"><thead><tr><th>順位</th><th>オーナー</th><th>合計</th><th class="hide">本賞金</th><th>QS</th><th>直接対決</th><th class="hide">オッズ</th><th class="hide">調整</th><th>今週</th></tr></thead><tbody id="board"></tbody></table></div>
 </div></header>
-<nav class="toc" aria-label="目次"><div class="wrap scroll"><a href="#standings">順位表</a><a href="#week-bonus">今週のボーナス</a><a href="#trend">推移</a><a href="#next-race">次走報・対戦</a><a href="#awards">タイトル争い</a><a href="#qs-reach">QSリーチ</a><a href="#history">ボーナス履歴</a><a href="#rules">ルール</a></div></nav>
+<nav class="toc" aria-label="表示する内容"><div class="wrap scroll"><a href="#standings">順位</a><a href="#next">次走・対戦</a><a href="#awards">タイトル争い</a><a href="#bonus">QS・ボーナス履歴</a><a href="#rules">ルール</a></div></nav>
 
 <main>
 <section class="band"><div class="wrap grid">
-<div class="card" id="week-bonus"><h2 id="wkH">今週のボーナス</h2><div id="week"></div></div>
+<div class="card" id="week-bonus" data-tab="standings"><h2 id="wkH">今週のボーナス</h2><div id="week"></div></div>
 </div></section>
-<section class="band" style="padding-top:0" id="trend"><div class="wrap card">
+<section class="band" style="padding-top:0" id="trend" data-tab="standings"><div class="wrap card">
 <h2>順位の推移</h2><p class="status" style="margin:0 0 6px">週ごとの合計pt（本賞金＋ボーナス）。開催週の最終日時点。</p>
 <div class="fig" id="trendFig"><svg id="trendSvg" role="img" aria-label="オーナー別の合計ptの推移"></svg></div>
 <div class="legend" id="trendLegend"></div>
 </div></section>
-<section class="band" style="padding-top:0" id="next-race"><div class="wrap card">
+<section class="band" style="padding-top:0" id="next-race" data-tab="next"><div class="wrap card">
 <h2>次走報</h2><div id="match"></div><p class="status" id="nbSub" style="margin:0 0 10px">netkeibaの次走・近況情報とニュースから、指名馬の分だけをまとめています。</p>
 <div id="nbList"></div><details id="nbNone"><summary>情報なし</summary><p class="status" id="nbNoneList"></p></details>
 </div></section>
-<section class="band" style="padding-top:0" id="awards"><div class="wrap">
+<section class="band" style="padding-top:0" id="awards" data-tab="awards"><div class="wrap">
 <h2>タイトル争い</h2><div class="grid" id="titles"></div>
 </div></section>
 <section class="band" style="padding-top:0"><div class="wrap grid">
-<div class="card" id="qs-reach"><h2>QSリーチ</h2><p class="status" style="margin:0 0 8px">デビューから5着以内が続いている馬。次走も5着以内なら+500。</p><div id="qs"></div></div>
-<div class="card" id="history"><h2>ボーナス履歴</h2><div id="log" style="max-height:520px;overflow:auto"></div></div>
+<div class="card" id="qs-reach" data-tab="bonus"><h2>QSリーチ</h2><p class="status" style="margin:0 0 8px">デビューから5着以内が続いている馬。次走も5着以内なら+500。</p><div id="qs"></div></div>
+<div class="card" id="history" data-tab="bonus"><h2>ボーナス履歴</h2><div id="log" style="max-height:520px;overflow:auto"></div></div>
 </div></section>
-<section class="band" style="padding-top:0" id="rules"><div class="wrap card">
+<section class="band" style="padding-top:0" id="rules" data-tab="rules"><div class="wrap card">
 <h2>ルール</h2>
 <div hidden><select id="fh"></select><select id="rh"></select><select id="sf"></select><select id="ao"></select><div id="starts"></div><div id="adj"></div><button id="parse"></button><button id="addS"></button><button id="addA"></button><button id="ren"></button><textarea id="paste"></textarea><span id="pmsg"></span><div id="preview"></div><input id="fd"><input id="fv"><input id="fR"><input id="frace"><input id="ffin"><input id="fp"><input id="fo"><input id="ap"><input id="ah"><input id="an"><input id="rn"></div><details open><summary>ルールと計算の約束ごと</summary><ul class="rules">
 <li>ポイントは本賞金1万円＝1pt。サイトの本賞金に、下の特別ボーナスを足しています。</li>
@@ -275,6 +280,14 @@ function renderMatch(r){
   const single=up.filter(u=>grp[u.key].length===1||new Set(grp[u.key].map(x=>x.h.o)).size===1).sort((a,b)=>a.d.localeCompare(b.d)).slice(0,8);
   el.innerHTML=`<h3 style="margin:0 0 8px;font-size:18px">指名馬同士の対戦予定</h3>${cards.join("")||'<p class="status" style="margin:0 0 8px">今のところ、別オーナーの指名馬が同じレースに出る予定はありません。</p>'}<p class="upc">近い出走予定：${single.map(u=>`${esc(u.d.slice(5))} ${esc(u.race)}（${esc(u.h.n)}）`).join("、")||"なし"}</p><p class="status" style="margin:-8px 0 14px">対戦予定は次走情報から自動で組んでいます。ボーナスの判定は当日開始時点の順位なので、それまでのレース結果で変わることがあります。</p>`;
 }
+const TABS=["standings","next","awards","bonus","update","rules"],ALIAS={trend:"standings","week-bonus":"standings","next-race":"next","qs-reach":"bonus",history:"bonus"};
+function showTab(){let t=location.hash.slice(1);t=ALIAS[t]||t;if(!TABS.includes(t)||!document.querySelector(`[data-tab="${t}"]`))t="standings";
+  document.querySelectorAll("[data-tab]").forEach(e=>e.hidden=e.dataset.tab!==t);
+  document.querySelectorAll("main section.band").forEach(s=>{if(!s.dataset.tab){const kids=[...s.querySelectorAll("[data-tab]")];s.hidden=kids.length>0&&kids.every(k=>k.hidden)}});
+  document.querySelectorAll(".toc a").forEach(a=>a.getAttribute("href")==="#"+t?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  document.querySelector(".hero").classList.toggle("compact",t!=="standings");
+  if(t==="standings")requestAnimationFrame(drawTrend);}
+addEventListener("hashchange",()=>{showTab();scrollTo({top:0})});
 let saving=Promise.resolve();
 function save(msg){st.updated=new Date().toISOString();render();if(!docRef)return;
   const body=JSON.parse(JSON.stringify(st));
@@ -302,5 +315,6 @@ $("ren").onclick=()=>{const old=$("rh").value,nw=$("rn").value.trim();if(!nw||st
   st.horses.find(h=>h.n===old).n=nw;st.starts.forEach(s=>{if(s.n===old)s.n=nw});(st.adj||[]).forEach(a=>{if(a.horse===old)a.horse=nw});$("rn").value="";save(`${old}→${nw}`)};
 fetch("data.json?t="+Date.now()).then(r=>r.json()).then(v=>{st=v;render();$("save").textContent="毎週日曜17時ごろ自動更新";}).catch(()=>{$("sub").textContent="データを読み込めませんでした。";});
 fetch("news.json?t="+Date.now()).then(r=>r.json()).then(v=>{nb=v;renderNews()}).catch(()=>{});
+showTab();
 }
 </script></body></html>
