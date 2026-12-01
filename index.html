@@ -78,11 +78,14 @@ html{scroll-behavior:smooth;scroll-padding-top:56px}@media(prefers-reduced-motio
 #trendFig{min-height:320px}#trendSvg text{font:12px "Noto Sans JP",sans-serif;fill:var(--sub)}#trendSvg .lab{font-weight:700;font-size:13px}
 .mc{border:2px solid var(--red);border-radius:8px;padding:12px 14px;margin:0 0 14px}.mc h3{margin:0 0 6px;font-size:17px}.mc ul{margin:4px 0 0;padding-left:1.2em;font-size:14px}
 .nbh{font-size:17px;margin:18px 0 2px;padding-bottom:6px;border-bottom:2px solid var(--ink)}.upc{font-size:14px;margin:0 0 14px;color:var(--sub)}
-.toc{position:sticky;top:0;z-index:5}
+.toc{position:sticky;top:0;z-index:5}.toc .swipehint{color:#9fb9a9;padding:0 0 6px}
 .toc a[aria-current=page]{border-bottom-color:var(--red);color:#fff;font-weight:700}
 [hidden]{display:none!important}
 .hero.compact{padding-bottom:14px}.hero.compact .lead{margin:0}
 section.band:first-of-type{padding-top:clamp(18px,3vw,32px)}
+.swipehint{display:none;text-align:center;font-size:12px;color:var(--sub);padding:6px 0 0}
+@media(hover:none) and (pointer:coarse){.swipehint{display:block}}
+@media(prefers-reduced-motion:no-preference){main.in-left{animation:inl .25s ease-out}main.in-right{animation:inr .25s ease-out}@keyframes inl{from{opacity:.3;transform:translateX(40px)}}@keyframes inr{from{opacity:.3;transform:translateX(-40px)}}}
 @media(max-width:600px){.board td.tot{font-size:26px}.board td.n{font-size:18px}.board .hide{display:none}table.t{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.board tbody tr{animation:up .5s both}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
 </style></head><body>
@@ -91,7 +94,7 @@ section.band:first-of-type{padding-top:clamp(18px,3vw,32px)}
 <p class="lead" id="sub">読み込み中…</p>
 <div class="scroll" data-tab="standings"><table class="board"><thead><tr><th>順位</th><th>オーナー</th><th>合計</th><th class="hide">本賞金</th><th>QS</th><th>直接対決</th><th class="hide">オッズ</th><th class="hide">調整</th><th>今週</th></tr></thead><tbody id="board"></tbody></table></div>
 </div></header>
-<nav class="toc" aria-label="表示する内容"><div class="wrap scroll"><a href="#standings">順位</a><a href="#next">次走・対戦</a><a href="#awards">タイトル争い</a><a href="#bonus">QS・ボーナス履歴</a><a href="#rules">ルール</a></div></nav>
+<nav class="toc" aria-label="表示する内容"><div class="wrap scroll"><a href="#standings">順位</a><a href="#next">次走・対戦</a><a href="#awards">タイトル争い</a><a href="#bonus">QS・ボーナス履歴</a><a href="#rules">ルール</a></div><div class="swipehint">← 横にスワイプでページ切り替え →</div></nav>
 
 <main>
 <section class="band"><div class="wrap grid">
@@ -288,8 +291,17 @@ function showTab(){let t=location.hash.slice(1);t=ALIAS[t]||t;if(!TABS.includes(
   document.querySelectorAll("main section.band").forEach(s=>{if(!s.dataset.tab){const kids=[...s.querySelectorAll("[data-tab]")];s.hidden=kids.length>0&&kids.every(k=>k.hidden)}});
   document.querySelectorAll(".toc a").forEach(a=>a.getAttribute("href")==="#"+t?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   document.querySelector(".hero").classList.toggle("compact",t!=="standings");
-  if(t==="standings")requestAnimationFrame(drawTrend);}
+  if(t==="standings")requestAnimationFrame(drawTrend);
+  const dir=document.body.dataset.swipe;if(dir){const m=document.querySelector("main");m.classList.remove("in-left","in-right");void m.offsetWidth;m.classList.add(dir==="left"?"in-left":"in-right");delete document.body.dataset.swipe}}
 addEventListener("hashchange",()=>{showTab();scrollTo({top:0})});
+let tx=null,ty=0,tt=0;
+document.addEventListener("touchstart",e=>{if(e.touches.length!==1){tx=null;return}const t=e.target;let p=t;while(p&&p!==document.body){if(p.scrollWidth>p.clientWidth+4&&/(auto|scroll)/.test(getComputedStyle(p).overflowX)){tx=null;return}if(/^(INPUT|TEXTAREA|SELECT)$/.test(p.tagName)){tx=null;return}p=p.parentElement}tx=e.touches[0].clientX;ty=e.touches[0].clientY;tt=Date.now()},{passive:true});
+document.addEventListener("touchend",e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
+  if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8||Date.now()-tt>800)return;
+  const links=[...document.querySelectorAll(".toc a")].map(a=>a.getAttribute("href"));let cur=links.indexOf(document.querySelector(".toc a[aria-current]")?.getAttribute("href"));if(cur<0)cur=0;
+  const nx=cur+(dx<0?1:-1);if(nx<0||nx>=links.length)return;
+  document.body.dataset.swipe=dx<0?"left":"right";location.hash=links[nx];
+  const cur2=document.querySelector(`.toc a[href="${links[nx]}"]`);cur2?.scrollIntoView?.({inline:"center",block:"nearest"});},{passive:true});
 let saving=Promise.resolve();
 function save(msg){st.updated=new Date().toISOString();render();if(!docRef)return;
   const body=JSON.parse(JSON.stringify(st));
