@@ -237,21 +237,21 @@ function renderNews(){
   const lastRun={};st.starts.forEach(s=>{if(!lastRun[s.n]||s.d>lastRun[s.n])lastRun[s.n]=s.d});
   const rows=[],none=[];
   for(const h of st.horses){const it=nb.items[h.n]||{};let plan=null,when="",kind="";
-    if(it.next&&it.next.a){const m=it.next.a.match(/^(\d{4}\/\d{1,2}\/\d{1,2})\S*\s*(.*)$/);if(m&&!/結果が確定/.test(it.next.a)){const d=pad(m[1]);if(d>=today){when=d;plan=m[2].replace(/上記レースに出走想定されております。/,"（出走想定）").replace(/上記レースへの出走が確定いたしました。/,"（出走確定）").trim();const rv=rid(it.next.rid);if(rv)plan=rv+" "+plan}}}
+    if(it.next&&it.next.a){const m=it.next.a.match(/^(\d{4}\/\d{1,2}\/\d{1,2})\S*\s*(.*)$/);if(m&&!/結果が確定/.test(it.next.a)){const d=pad(m[1]);if(d>=today){when=d;plan=m[2].replace(/上記レースに出走想定されております。/,"（出走想定）").replace(/上記レースへの出走が確定いたしました。/,"").trim();const rv=rid(it.next.rid);if(rv)plan=rv+" "+plan}}}
     const fresh=x=>x&&x.a&&(!x.at||!lastRun[h.n]||x.at>=lastRun[h.n]);
     const stt=fresh(it.state)&&!(plan&&it.next.at&&it.state.at&&it.state.at<it.next.at)?it.state.a.replace(/^放牧 /,""):"";
     const news=(it.news||[]).filter(x=>!lastRun[h.n]||x.d>=lastRun[h.n]||/骨折|復帰|休養|動向|次走|へ/.test(x.t));
     const hurt=news.some(x=>/骨折|故障|離脱|脚元/.test(x.t));
     if(!plan&&!stt&&!news.length){none.push(h);continue}
     if(!plan){kind=hurt?"故障":stt?(/帰厩|入厩/.test(stt)?"帰厩":"休養"):"近況"}
-    rows.push({h,when,plan,stt,news,kind,hurt});
+    const conf=!!(plan&&it.next&&/出走が確定/.test(it.next.a));rows.push({h,when,plan,stt,news,kind,hurt,conf});
   }
   rows.sort((a,b)=>(a.when?0:1)-(b.when?0:1)||a.when.localeCompare(b.when)||(a.hurt?1:0)-(b.hurt?1:0)||st.owners.indexOf(a.h.o)-st.owners.indexOf(b.h.o));
   $("nbSub").textContent=`netkeibaの次走・近況情報とニュースから、指名馬の分だけをまとめています（${nb.updated}時点）。`;
   const rowHtml=r=>`<div class="nb"><div class="when${r.when?"":" rest"}">${r.when?esc(r.when.slice(5)):`<span class="tagx ${r.hurt?"hurt":"rest"}">${esc(r.kind)}</span>`}</div><div><b>${esc(r.h.n)}</b><span class="own">${esc(r.h.o)}</span></div>
 <div class="plan">${r.plan?esc(r.plan):""}${r.plan&&r.stt?"　":""}${r.stt?`<span class="status">${esc(r.stt)}</span>`:""}</div>${r.news.length?`<ul>${r.news.map(x=>`<li>${esc(x.d.slice(5))} ${/^https:\/\//.test(x.u)?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`:esc(x.t)}</li>`).join("")}</ul>`:""}</div>`;
   const grpH=(t,list)=>list.length?`<h3 class="nbh">${t}<span class="status">（${list.length}頭）</span></h3>`+list.map(rowHtml).join(""):"";
-  $("nbList").innerHTML=grpH("出走予定",rows.filter(r=>r.when))+grpH("故障・長期離脱",rows.filter(r=>!r.when&&r.hurt))+grpH("休養・近況",rows.filter(r=>!r.when&&!r.hurt));
+  $("nbList").innerHTML=grpH("出走確定",rows.filter(r=>r.when&&r.conf))+grpH("出走予定（想定・目標）",rows.filter(r=>r.when&&!r.conf))+grpH("故障・長期離脱",rows.filter(r=>!r.when&&r.hurt))+grpH("休養・近況",rows.filter(r=>!r.when&&!r.hurt));
   renderMatch(lastR||compute(st));
   $("nbNoneList").textContent=none.map(h=>`${h.n}（${h.o}）`).join("、");$("nbNone").querySelector("summary").textContent=`情報なし（${none.length}頭）`;
 }
