@@ -344,5 +344,11 @@ $("ren").onclick=()=>{const old=$("rh").value,nw=$("rn").value.trim();if(!nw||st
 fetch("data.json?t="+Date.now()).then(r=>r.json()).then(v=>{st=v;render();$("save").textContent="毎週日曜17時ごろ自動更新";}).catch(()=>{$("sub").textContent="データを読み込めませんでした。";});
 fetch("news.json?t="+Date.now()).then(r=>r.json()).then(v=>{nb=v;renderNews()}).catch(()=>{});
 showTab();
+(()=>{try{const ua=navigator.userAgent;const kind=/iPhone/.test(ua)?"iPhone":/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?"iPad":/Android/.test(ua)?"Android":/Mac/.test(ua)?"Mac":/Windows/.test(ua)?"Windows":"other";
+ let id=null;try{id=localStorage.getItem("pogDeviceId")}catch(e){}
+ if(!id){id=kind+"-"+Math.random().toString(36).slice(2,8);try{localStorage.setItem("pogDeviceId",id)}catch(e){}}
+ const send=()=>{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:"/device/"+id,title:"端末 "+id})};
+ const s=document.createElement("script");s.async=true;s.src="https://gc.zgo.at/count.js";s.dataset.goatcounter="https://pog2026.goatcounter.com/count";s.dataset.goatcounterSettings=JSON.stringify({no_onload:true});s.onload=send;document.head.appendChild(s);
+}catch(e){}})();
 }
 </script></body></html>
