@@ -173,7 +173,7 @@ function compute(st){
   if(day)daily.push({d:day,tot:{...tot}});
   for(const a of st.adj||[]){if(!(a.o in tot))continue;tot[a.o]+=+a.pts||0;bon[a.o].adj+=+a.pts||0;if(a.horse&&horse[a.horse])horse[a.horse].pts+=+a.pts||0}
   const last=st.starts.reduce((m,s)=>s.d>m?s.d:m,"");
-  const wk=last?new Date(new Date(last.replace(/\//g,"-")).getTime()-6*864e5).toISOString().slice(0,10).replace(/-/g,"/"):"";
+  const wk=last?(()=>{const t=new Date(last.replace(/\//g,"-")+"T00:00:00Z");const off=(t.getUTCDay()+5)%7;return new Date(t.getTime()-off*864e5).toISOString().slice(0,10).replace(/-/g,"/")})():"";
   const weekDelta={};owners.forEach(o=>weekDelta[o]=0);
   st.starts.filter(s=>s.d>=wk&&ran(s)).forEach(s=>{if(s.o in weekDelta)weekDelta[s.o]+=+s.prize||0});
   log.filter(b=>b.d>=wk).forEach(b=>weekDelta[b.o]+=b.pts);
