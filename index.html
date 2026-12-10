@@ -88,7 +88,13 @@ section.band:first-of-type{padding-top:clamp(18px,3vw,32px)}
 main{touch-action:pan-y;will-change:transform}
 @media(max-width:600px){.board td.tot{font-size:26px}.board td.n{font-size:18px}.board .hide{display:none}table.t{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.board tbody tr{animation:up .5s both}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
+#bgphoto{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;z-index:-1;background:center/cover no-repeat;transform:translateZ(0);will-change:transform;opacity:.55;pointer-events:none}
+.hero{background:rgb(18 61 45/.72)}.board{background:rgb(12 46 33/.88)}.toc{background:rgb(12 46 33/.93);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card{background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #bgphoto{opacity:.55}}
+:root[data-theme=dark] #bgphoto{opacity:.55}
 </style></head><body>
+<div id="bgphoto" aria-hidden="true"></div><script>try{document.getElementById("bgphoto").style.backgroundImage="url(bg/"+(1+Math.floor(Math.random()*24))+".jpg)"}catch(e){}</script>
 <header class="band hero" id="standings"><div class="wrap">
 <h1 id="hl">POG特別ルール集計</h1>
 <p class="lead" id="sub">読み込み中…</p>
