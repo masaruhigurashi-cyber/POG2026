@@ -30,6 +30,8 @@ h2{font-size:22px;margin:0 0 12px;line-height:1.3}
 .board tr:first-child td.rk{color:#fff}
 .board .wk{color:#ff6b7f;font-size:16px;font-weight:700}
 .board .zero{color:#4f7d68}
+.board td.gp{color:#cfe0d5;font-size:20px}
+@media(max-width:600px){.board th,.board td{padding:9px 6px}.board th{font-size:11px}.board td.rk{font-size:22px;width:1.4em}.board td.own{font-size:15px}.board td.tot{font-size:22px}.board td.gp{font-size:15px}}
 .prize{font-size:13px;color:#9fb9a9}
 .scroll{overflow-x:auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
@@ -98,7 +100,7 @@ main{touch-action:pan-y;will-change:transform}
 <header class="band hero" id="standings"><div class="wrap">
 <h1 id="hl">POG特別ルール集計</h1>
 <p class="lead" id="sub">読み込み中…</p>
-<div class="scroll" data-tab="standings"><table class="board"><thead><tr><th>順位</th><th>オーナー</th><th>合計</th><th class="hide">本賞金</th><th>QS</th><th>直接対決</th><th class="hide">オッズ</th><th class="hide">調整</th><th>今週</th></tr></thead><tbody id="board"></tbody></table></div>
+<div class="scroll" data-tab="standings"><table class="board"><thead><tr><th>順位</th><th>オーナー</th><th>合計</th><th>1位まで</th><th>2位まで</th><th class="hide">本賞金</th><th>QS</th><th>直接対決</th><th class="hide">オッズ</th><th class="hide">調整</th><th>今週</th></tr></thead><tbody id="board"></tbody></table></div>
 </div></header>
 <nav class="toc" aria-label="表示する内容"><div class="wrap scroll"><a href="#standings">順位</a><a href="#next">次走・対戦</a><a href="#awards">タイトル争い</a><a href="#bonus">QS・ボーナス履歴</a><a href="#rules">ルール</a></div><div class="swipehint">← 横にスワイプでページ切り替え →</div></nav>
 
@@ -210,8 +212,9 @@ function render(){
   const r=compute(st);lastR=r;
   const order=st.owners.slice().sort((a,b)=>r.tot[b]-r.tot[a]);
   $("sub").textContent=`${r.last}までの結果を反映（6人×12頭）。合計＝本賞金＋特別ボーナス。`;
+  const T=order.map(o=>r.tot[o]),gc=(i,k)=>i>k?`<td class="n gp">${fmt(T[k]-T[i])}</td>`:`<td class="n gp zero">—</td>`;
   $("board").innerHTML=order.map((o,i)=>{const b=r.bon[o],c=v=>`<td class="n${v?"":" zero"}">${fmt(v)}</td>`;
-    return `<tr style="animation-delay:${i*60}ms"><td class="rk">${i+1}</td><td class="own">${esc(o)}</td><td class="n tot">${fmt(r.tot[o])}</td><td class="n hide prize">${fmt(r.prize[o])}</td>${c(b.qs)}${c(b.dm)}<td class="n hide${b.odds?"":" zero"}">${fmt(b.odds)}</td><td class="n hide${b.adj?"":" zero"}">${fmt(b.adj)}</td><td class="n wk">${r.weekDelta[o]?"+"+fmt(r.weekDelta[o]):"—"}</td></tr>`}).join("");
+    return `<tr style="animation-delay:${i*60}ms"><td class="rk">${i+1}</td><td class="own">${esc(o)}</td><td class="n tot">${fmt(r.tot[o])}</td>${gc(i,0)}${gc(i,1)}<td class="n hide prize">${fmt(r.prize[o])}</td>${c(b.qs)}${c(b.dm)}<td class="n hide${b.odds?"":" zero"}">${fmt(b.odds)}</td><td class="n hide${b.adj?"":" zero"}">${fmt(b.adj)}</td><td class="n wk">${r.weekDelta[o]?"+"+fmt(r.weekDelta[o]):"—"}</td></tr>`}).join("");
   const ev=b=>{const[t,c]=TYPE[b.type];return `<div class="ev"><span class="tag ${c}">${t}</span><b>${esc(b.o)}・${esc(b.horse)}</b><span class="pts">${b.pts?"+"+b.pts:""}</span><small>${esc(b.d)} ${esc(b.v||"")}${b.R?esc(b.R)+"R":""} ${esc(b.race)}／${esc(b.note)}${b.ranks?"（開始時点："+b.ranks.map(x=>esc(x[0])+" "+fmt(x[1])).join("、")+"）":""}</small></div>`};
   const wk=r.log.filter(b=>b.d>=r.wk);
   $("wkH").textContent=`今週のボーナス（${r.wk.slice(5)}〜${r.last.slice(5)}）`;
