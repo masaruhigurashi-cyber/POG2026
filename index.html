@@ -96,7 +96,7 @@ main{touch-action:pan-y;will-change:transform}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) #bgphoto{opacity:.55}}
 :root[data-theme=dark] #bgphoto{opacity:.55}
 </style></head><body>
-<div id="bgphoto" aria-hidden="true"></div><script>try{(function(){var F=[[.7,.45,1.25],[.5,.55],[.45,.6],[.55,.55],[.5,.6],[.52,.45],[.45,.55],[.5,.55],[.33,.72,1.6],[.45,.6],[.5,.55],[.5,.35],[.4,.7],[.5,.6],[.3,.6],[.45,.78,1.35],[.5,.62],[.55,.62,1.2],[.45,.55],[.45,.75],[.56,.65],[.55,.62],[.4,.6],[.62,.55]],n=Math.floor(Math.random()*F.length),f=F[n],el=document.getElementById("bgphoto"),u="bg/"+(n+1)+".jpg",img=new Image();
+<div id="bgphoto" aria-hidden="true"></div><script>try{(function(){var F=[[.24,.45,1.2],[.5,.55],[.45,.6],[.55,.55],[.5,.6],[.52,.45],[.45,.55],[.5,.55],[.37,.62,1.25],[.45,.6],[.5,.55],[.5,.35],[.4,.7],[.5,.6],[.3,.6],[.45,.78,1.35],[.5,.62],[.55,.62,1.2],[.45,.55],[.45,.75],[.56,.65],[.55,.62],[.4,.6],[.62,.55]],n=Math.floor(Math.random()*F.length),f=F[n],el=document.getElementById("bgphoto"),u="bg/"+(n+1)+".jpg",img=new Image();
 function fit(){var W=el.clientWidth,H=el.clientHeight,iw=img.naturalWidth,ih=img.naturalHeight;if(!iw||!W||!H)return;var s=Math.max(W/iw,H/ih)*(f[2]||1),w=iw*s,h=ih*s,x=Math.min(0,Math.max(W-w,W/2-f[0]*w)),y=Math.min(0,Math.max(H-h,H/2-f[1]*h));el.style.backgroundSize=w+"px "+h+"px";el.style.backgroundPosition=x+"px "+y+"px"}
 el.style.backgroundImage="url("+u+")";el.style.backgroundPosition=(f[0]*100)+"% "+(f[1]*100)+"%";img.onload=fit;img.src=u;addEventListener("resize",fit);window.__bgSet=function(k){n=k-1;f=F[n];u="bg/"+k+".jpg";el.style.backgroundImage="url("+u+")";img.src=u}})()}catch(e){}</script>
 <header class="band hero" id="standings"><div class="wrap">
